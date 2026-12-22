@@ -292,7 +292,7 @@ function drawProp(p) {
 
     if (PINTADOS[p.kind]) {
         const [w, h] = PINTADOS[p.kind];
-        const f = [1, 2, 3, 4, 5, 6].find(q => THEMES[q].props.includes(p.kind));
+        const f = p.kind === 'bush' && currentPhase === 7 ? 7 : [1, 2, 3, 4, 5, 6, 7].find(q => THEMES[q].props.includes(p.kind));
         // pedra de enfeite fica pequena e apagada: a que machuca é outra
         const pedra = p.kind === 'rock' || p.kind === 'moonrock';
         if (pedra) { ctx.scale(0.6, 0.6); ctx.globalAlpha = 0.6; }

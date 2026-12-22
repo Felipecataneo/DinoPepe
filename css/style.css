@@ -695,6 +695,9 @@ body.cinematic #duckBtn { opacity: 0; pointer-events: none; }
 .mundo b { display: block; font-size: 14px; font-weight: 800; letter-spacing: .4px; }
 .mundo small { display: block; margin-top: 2px; font-size: 11px; color: rgba(255,255,255,.82); }
 .mundo .vs { font-size: 15px; white-space: nowrap; }
+@media (max-height: 640px) and (min-width: 480px) { #mundos { grid-template-columns: 1fr 1fr; } .mundo small { display: none; } }
+.mundo.vale { background: linear-gradient(120deg, #10281c, #24603a 60%, #c49a3a); border-color: rgba(165,214,83,.55); box-shadow: 0 4px 22px rgba(90,170,70,.25); }
+.active-powerup.perigo { border-color: #ff5252; background: rgba(120,20,20,.75); }
 .off { filter: grayscale(1); opacity: .35; }
 #goStars { margin-top: 12px; }
 #goStars[hidden] { display: none; }
