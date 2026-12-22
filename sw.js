@@ -9,13 +9,43 @@
  * Agora:
  *   - HTML (navegação): rede primeiro, cache só como reserva pra funcionar
  *     offline. O jogador sempre pega a versão mais nova quando tem internet.
+ *   - Código (js/ e css/): também rede primeiro. Com cache-first o HTML novo
+ *     rodaria com scripts velhos e o jogo quebraria no primeiro deploy.
  *   - Assets fixos (ícones, música): cache primeiro, com atualização em
  *     segundo plano — são grandes e raramente mudam.
  */
 
-const VERSION = "v6";
+const VERSION = "v7";
 const HTML_CACHE = `dinopepe-html-${VERSION}`;
 const ASSET_CACHE = `dinopepe-assets-${VERSION}`;
+
+// todo script novo no index.html precisa entrar aqui, ou falta offline
+const CODE = [
+  "./index.html",
+  "./css/style.css",
+  "./js/base.js",
+  "./js/audio.js",
+  "./js/progresso.js",
+  "./js/loja.js",
+  "./js/cores.js",
+  "./js/temas.js",
+  "./js/texturas.js",
+  "./js/cenario.js",
+  "./js/particulas.js",
+  "./js/itens.js",
+  "./js/dino.js",
+  "./js/obstaculos.js",
+  "./js/hud.js",
+  "./js/desafio.js",
+  "./js/nave.js",
+  "./js/fogo.js",
+  "./js/vulcao.js",
+  "./js/loop.js",
+  "./js/controles.js",
+  "./js/foto.js",
+  "./js/partida.js",
+  "./js/boot.js"
+];
 
 const ASSETS = [
   "./manifest.json",
@@ -30,7 +60,7 @@ self.addEventListener("install", event => {
       caches.open(ASSET_CACHE).then(cache => cache.addAll(ASSETS)),
       // o HTML entra no cache já na instalação: antes só entrava quando uma
       // navegação passava pelo SW, então offline só funcionava da 2ª visita
-      caches.open(HTML_CACHE).then(cache => cache.add("./index.html"))
+      caches.open(HTML_CACHE).then(cache => cache.addAll(CODE))
     ]).catch(() => {})
   );
   self.skipWaiting();
@@ -53,20 +83,26 @@ function isHTML(request) {
          (request.headers.get("accept") || "").includes("text/html");
 }
 
+function isCode(request) {
+  const url = new URL(request.url);
+  return url.origin === self.location.origin && /\.(js|css)$/.test(url.pathname);
+}
+
 self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET") return;
 
-  // --- HTML: rede primeiro ---
-  if (isHTML(req)) {
+  // --- HTML e código: rede primeiro ---
+  if (isHTML(req) || isCode(req)) {
     event.respondWith(
       fetch(req)
         .then(res => {
+          if (!res.ok) return res;      // um 404/500 não pode virar a cópia offline
           const copy = res.clone();
           caches.open(HTML_CACHE).then(c => c.put(req, copy)).catch(() => {});
           return res;
         })
-        .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match("./index.html")))
+        .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || (isHTML(req) ? caches.match("./index.html") : Response.error())))
     );
     return;
   }

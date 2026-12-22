@@ -1,0 +1,170 @@
+/* =========================================================================
+   CONTROLES
+   ========================================================================= */
+function pressJump() {
+    // durante a animação de lançamento, tocar pula a cena
+    if (cs) { if (cs.kind === 'launch' && cs.t < 400) endCutscene(); return; }
+    if (!gameStarted || gameOver || gamePaused) return;
+    // no Modo Fogo o "pulo" (espaço, ou balançar o celular) é o rugido
+    if (gameMode === 'fire') { tryRoar(); return; }
+    if (gameMode === 'ship') { ship.thrust = true; return; }
+    if (dino.ducking && !dino.jumping) return;
+    jumpHeld = true;
+    if (!dino.jumping || coyote > 0) dino.doJump(false);
+    else if (!dino.doubleJumped) dino.doJump(true);
+    else jumpBuffer = BUFFER_FRAMES;
+}
+function releaseJump() { jumpHeld = false; ship.thrust = false; }
+
+function digitando(e) { return e.target && e.target.tagName === 'INPUT'; }
+
+document.addEventListener("keydown", e => {
+    if (digitando(e)) return;
+    if (e.code === "Space" || e.code === "ArrowUp") { e.preventDefault(); if (!e.repeat) pressJump(); }
+});
+
+// atalhos de menu: antes, no desktop, tudo fora o pulo exigia o mouse
+document.addEventListener("keydown", e => {
+    if (e.repeat) return;
+    const aberto = id => document.getElementById(id).style.display === 'flex';
+    if (aberto('modal')) {
+        if (e.code === 'Escape') closeModal(false);
+        else if (e.code === 'Enter' || e.code === 'NumpadEnter') closeModal(true);
+        return;
+    }
+    if (digitando(e)) return;
+    const enter = e.code === 'Enter' || e.code === 'NumpadEnter';
+    if (aberto('shopScreen')) { if (e.code === 'Escape') shopScreen.style.display = 'none'; return; }
+    if (aberto('gameOverScreen')) {
+        // a folga evita reiniciar sem querer para quem estava martelando o pulo
+        if ((enter || e.code === 'Space') && performance.now() - overShownAt > 600) resetGame();
+        return;
+    }
+    if (!gameStarted) { if (enter) beginRun(); return; }
+    if (e.code === 'KeyP' || e.code === 'Escape') setPaused(!gamePaused);
+    else if (enter && gamePaused) setPaused(false);
+});
+document.addEventListener("keyup", e => {
+    if (e.code === "Space" || e.code === "ArrowUp") releaseJump();
+    if (e.code === "ArrowDown" || e.code === "KeyS") setDuck(false);
+});
+document.addEventListener("keydown", e => {
+    if (digitando(e)) return;
+    if (e.code === "ArrowDown" || e.code === "KeyS") { e.preventDefault(); setDuck(true); }
+});
+
+function setDuck(v) {
+    if (!modoCorrida() || gameOver || gamePaused || !gameStarted) { dino.ducking = false; return; }
+    dino.ducking = v;
+    if (v) { jumpHeld = false; jumpBuffer = 0; }
+}
+
+// botão de agachar para quem joga no toque
+const duckBtn = document.getElementById('duckBtn');
+['touchstart', 'mousedown'].forEach(ev =>
+    duckBtn.addEventListener(ev, e => { e.preventDefault(); setDuck(true); }, { passive: false }));
+['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach(ev =>
+    duckBtn.addEventListener(ev, () => setDuck(false)));
+canvas.addEventListener("mousedown", e => {
+    if (gameMode === 'fire') fireDown(e.clientX, e.clientY); else pressJump();
+});
+canvas.addEventListener("mousemove", e => { if (gameMode === 'fire') fireMove(e.clientX, e.clientY); });
+window.addEventListener("mouseup", () => { releaseJump(); fireUp(); });
+/* Toque na tela: tocar pula na hora (sem atraso), e arrastar o dedo para
+   baixo agacha. Como o toque já disparou o pulo, o arrasto precisa cancelá-lo
+   — mas só numa janela curta, quando o Dino mal saiu do chão, senão a volta
+   ao chão fica visível. O botão ⬇ continua valendo para quem preferir. */
+const SWIPE_DIST = 34;      // px para baixo
+const SWIPE_MS = 260;       // janela para o arrasto contar
+let swipeY = 0, swipeT = 0, swipeAtivo = false, swipeDucked = false;
+
+canvas.addEventListener("touchstart", e => {
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    swipeY = t.clientY;
+    swipeT = Date.now();
+    if (gameMode === 'fire') { fireDown(t.clientX, t.clientY); return; }
+    swipeAtivo = true;
+    swipeDucked = false;
+    pressJump();
+}, { passive: false });
+
+canvas.addEventListener("touchmove", e => {
+    if (gameMode === 'fire') {
+        e.preventDefault();
+        const t = e.changedTouches[0];
+        fireMove(t.clientX, t.clientY);
+        return;
+    }
+    if (!swipeAtivo || swipeDucked || !modoCorrida()) return;
+    const t = e.changedTouches[0];
+    if (t.clientY - swipeY < SWIPE_DIST) return;
+    if (Date.now() - swipeT > SWIPE_MS) { swipeAtivo = false; return; }
+    e.preventDefault();
+    swipeDucked = true;
+    cancelarPuloParaAgachar();
+    setDuck(true);
+}, { passive: false });
+
+function soltarToque() {
+    releaseJump();
+    fireUp();
+    if (swipeDucked) setDuck(false);
+    swipeAtivo = false;
+    swipeDucked = false;
+}
+window.addEventListener("touchend", soltarToque);
+window.addEventListener("touchcancel", soltarToque);
+
+// desfaz um pulo que acabou de começar, para o arrasto virar agachada
+function cancelarPuloParaAgachar() {
+    if (!modoCorrida()) return;
+    if (dino.jumping && dino.vy < 0) {
+        dino.vy = 2;                 // já começa a descer
+        dino.doubleJumped = true;    // e não emenda pulo duplo
+    }
+    jumpBuffer = 0;
+    jumpHeld = false;
+}
+
+/* --- pulo por movimento do celular --- */
+let lastOrientation = { beta: 0, gamma: 0 };
+let lastJump = 0;
+let orientationSupported = false;
+let lastAcceleration = { x: 0, y: 0, z: 0 };
+
+if (window.DeviceOrientationEvent) {
+    window.addEventListener("deviceorientation", e => {
+        if (!gameStarted || gameOver || gamePaused) return;
+        if (e.beta === null) return;
+        orientationSupported = true;
+        const now = Date.now();
+        const beta = e.beta || 0;
+        const betaDelta = lastOrientation.beta - beta;
+        if (betaDelta > 15 && now - lastJump > 400) {
+            pressJump();
+            setTimeout(releaseJump, 180);
+            lastJump = now;
+        }
+        lastOrientation = { beta, gamma: e.gamma || 0 };
+    });
+}
+
+window.addEventListener("devicemotion", e => {
+    if (orientationSupported || !gameStarted || gameOver || gamePaused) return;
+    if (!e.accelerationIncludingGravity) return;
+    const acc = e.accelerationIncludingGravity;
+    const now = Date.now();
+    const isLandscape = window.innerWidth > window.innerHeight;
+    const shakeForce = isLandscape
+        ? Math.abs(acc.x - lastAcceleration.x)
+        : Math.max(Math.abs(acc.y - lastAcceleration.y), Math.abs(acc.z - lastAcceleration.z));
+
+    if (shakeForce > 10 && now - lastJump > 400) {
+        pressJump();
+        setTimeout(releaseJump, 180);
+        lastJump = now;
+    }
+    lastAcceleration = { x: acc.x, y: acc.y, z: acc.z };
+});
+
