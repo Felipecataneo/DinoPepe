@@ -100,7 +100,7 @@ function endGame() {
         return;
     }
 
-    if (gameMode === 'volcano') vulc.fim = true;
+    if (gameMode === 'mundo') mu.fim = true;
     hitSound();
     dino.dying = true;
     dino.vy = -7.5;
@@ -149,9 +149,8 @@ function finishScoreboard() {
         } else if (sessionMode === 'fire') {
             bestFire = finalScoreNum;
             localStorage.setItem(K("recorde_fogo"), bestFire);
-        } else if (sessionMode === 'volcano') {
-            bestVolc = finalScoreNum;
-            localStorage.setItem(K("recorde_vulcao"), bestVolc);
+        } else if (sessionMode === 'mundo') {
+            salvarRecordeMundo(finalScoreNum);
         } else {
             bestScore = finalScoreNum;
         }
@@ -165,7 +164,7 @@ function finishScoreboard() {
 
     document.getElementById("goModeTag").textContent =
         sessionMode === 'fire' ? `🔥 Modo Fogo · onda ${fire.wave}`
-        : sessionMode === 'volcano' ? `🌋 Vulcão · ${VULC_TRECHOS[vulc.trecho].nome}`
+        : sessionMode === 'mundo' ? `${mundo.icone} ${mundo.trechos[mu.trecho].nome}`
         : sessionMode === 'ship' ? '🚀 Modo Nave'
         : gameMode === 'ship' ? '🦖 Corrida → 🚀 Espaço'
         : '🦖 Corrida';

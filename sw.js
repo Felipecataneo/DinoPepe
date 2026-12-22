@@ -39,6 +39,7 @@ const CODE = [
   "./js/desafio.js",
   "./js/nave.js",
   "./js/fogo.js",
+  "./js/mundos.js",
   "./js/vulcao.js",
   "./js/loop.js",
   "./js/controles.js",

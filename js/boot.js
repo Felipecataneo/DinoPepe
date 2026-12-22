@@ -2,7 +2,7 @@
    BOOT
    ========================================================================= */
 renderPerfis();
-renderVulcCard();
+renderMundos();
 renderDesafio();
 resize();
 window.addEventListener("resize", resize);
