@@ -130,6 +130,7 @@ const achievementsList = [
     { id: 'speed_demon', name: 'Demônio da Velocidade', desc: 'Alcance fase 4', icon: '🚀', xp: 300 },
     { id: 'dragao', name: 'Dragão', desc: 'Derrote um chefão no Modo Fogo', icon: '🐲', xp: 300 },
     { id: 'guardiao', name: 'Guardião do Ninho', desc: 'Chegue à onda 10 no Modo Fogo', icon: '🥚', xp: 400 },
+    { id: 'vulcao', name: 'Domador do Vulcão', desc: 'Derrote o Magmassauro', icon: '🌋', xp: 400 },
     { id: 'millionaire', name: 'Milionário', desc: 'Ganhe 1000 moedas no total', icon: '🤑', xp: 500 }
 ];
 

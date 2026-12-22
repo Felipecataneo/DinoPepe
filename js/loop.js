@@ -37,6 +37,18 @@ function tick() {
         return;
     }
 
+    // --- mundo do vulcão ---
+    if (gameMode === 'volcano') {
+        if (!gamePaused) vulcTick();
+        if (gameOver && deathTimer > 0) {
+            deathTimer--;
+            if (deathTimer === 0) showGameOver();
+        }
+        updateParticles();
+        updateFloatingTexts();
+        return;
+    }
+
     updateTheme();
 
     const running = gameStarted && !gamePaused && !gameOver;
@@ -78,10 +90,10 @@ function tick() {
 function drawBackdrop() {
     drawSky();
     drawNet();
-    cloudsFar.forEach(c => drawCloud(c, currentTheme.horizon));
+    cloudsFar.forEach(c => drawCloud(c));
     drawFarLayer();
     drawMidLayer();
-    cloudsNear.forEach(c => drawCloud(c, currentTheme.skyBottom));
+    cloudsNear.forEach(c => drawCloud(c));
     drawNearLayer();
     drawGround();
     drawAmbient();
@@ -92,7 +104,7 @@ function drawVignette() {
     if (!vignetteCache) {
         const g = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.35, VW / 2, VH / 2, Math.max(VW, VH) * 0.75);
         g.addColorStop(0, 'rgba(0,0,0,0)');
-        g.addColorStop(1, 'rgba(0,0,0,0.35)');
+        g.addColorStop(1, 'rgba(0,0,0,0.22)');
         vignetteCache = g;
     }
     ctx.fillStyle = vignetteCache;
@@ -115,7 +127,7 @@ function drawSpeedLines() {
 }
 
 function render() {
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.setTransform(DPR * ZOOM, 0, 0, DPR * ZOOM, 0, 0);
 
     ctx.save();
     if (shakeMag > 0.1) {
@@ -152,13 +164,16 @@ function render() {
         return;
     }
 
+    if (gameMode === 'volcano') vulcRender(); else {
     drawBackdrop();
     drawCoins();
     drawPowerups();
     drawObstacles();
     drawParticles();
     dino.draw();
+    drawFrente();
     drawSpeedLines();
+    }
     drawFloatingTexts();
 
     // luz ambiente da fase: unifica as cores da cena
@@ -177,7 +192,7 @@ function render() {
     }
 
     drawScore();
-    drawPowerupBar();
+    if (gameMode === 'volcano') drawVulcBar(); else drawPowerupBar();
 }
 
 let lastTime = 0, accumulator = 0;

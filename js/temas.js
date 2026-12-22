@@ -47,10 +47,21 @@ const THEMES = {
         light: 'rgba(60,200,255,0.16)', stars: 0.55, clouds: 0, moon: false,
         props: ['antenna', 'server', 'datapylon'], ambient: 'data',
         net: true       // liga o campo de constelação no fundo (ver drawNet)
+    },
+    // só no mundo do Vulcão (js/vulcao.js); a corrida clássica vai de 1 a 5
+    6: {
+        label: "VULCÃO 🌋",
+        skyTop: '#1d1018', skyBottom: '#7c2a1c', horizon: '#ff8a3c',
+        ground: '#4a3c40', soil: '#2b2024',
+        far: '#4d2b2e', mid: '#33201f', near: '#3d2c2c',
+        fog: 0.5, sunColor: '#ffb066', sunX: 0.72, sunY: 0.3, sunR: 0.1,
+        light: 'rgba(255,90,20,0.14)', stars: 0, clouds: 0.95, moon: false,
+        props: ['burnt', 'vent', 'burnt'], ambient: 'ember'
     }
 };
 
 let currentPhase = 1;
+let cenaDe = 1, cenaMix = 1;
 
 // tema "vivo": vai interpolando suavemente até o tema alvo
 const currentTheme = {
@@ -83,14 +94,16 @@ function phaseForScore(s) {
 function updateTheme(forcada) {
     const p = forcada || phaseForScore(score);
     if (p !== currentPhase) {
+        cenaDe = currentPhase; cenaMix = 0;      // o relevo pintado cruza de uma fase para a outra
         currentPhase = p;
         if (!forcada) showPhaseText(THEMES[p].label);
         refreshScenery();
     }
     setMusicMood(currentPhase === 1 ? 'fazenda' : currentPhase === 2 ? 'deserto'
-               : currentPhase === 3 ? 'floresta' : currentPhase === 4 ? 'espaco' : 'cyber');
+               : currentPhase === 3 ? 'floresta' : currentPhase === 4 ? 'espaco' : currentPhase === 5 ? 'cyber' : 'vulcao');
     const t = THEMES[currentPhase];
     const k = 0.02;
+    cenaMix = Math.min(1, cenaMix + 0.012);
     ['skyTop', 'skyBottom', 'horizon', 'ground', 'soil', 'far', 'mid', 'near', 'sunColor'].forEach(key => {
         currentTheme[key] = lerpColor(currentTheme[key], t[key], k);
     });

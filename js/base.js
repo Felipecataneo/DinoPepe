@@ -7,20 +7,38 @@ const ctx = canvas.getContext("2d", { alpha: false });
 let VW = 800, VH = 400, DPR = 1;
 let groundY = 340;
 
+/* CÂMERA — no celular em pé o Dino ficava minúsculo embaixo de um céu vazio.
+   Quem corre (corrida e Vulcão) usa a câmera aproximada: em pé, a tela sempre
+   mostra ~290px de mundo, então o tempo de reação é igual em qualquer aparelho.
+   Nave e Fogo precisam da tela inteira e continuam em 1:1. VW/VH já saem
+   divididos pelo zoom, então o resto do jogo não precisa saber dele. */
+let ZOOM = 1;
+function modoCorrida() { return gameMode === 'run' || gameMode === 'volcano'; }
+function zoomIdeal() {
+    if (!modoCorrida()) return 1;
+    const w = window.innerWidth, h = window.innerHeight;
+    return h > w ? clamp(w / 290, 1, 1.8) : clamp(h / 560, 1, 1.8);
+}
+function dinoCasa() { return VW < 480 ? 28 : 80; }
+function ajustarCamera() { if (zoomIdeal() !== ZOOM) resize(); }
+
 function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     // o jogo ocupa a tela inteira: sem faixa vazia embaixo do cenário
-    VW = window.innerWidth;
-    VH = window.innerHeight;
+    const W = window.innerWidth, H = window.innerHeight;
+    ZOOM = zoomIdeal();
+    VW = W / ZOOM;
+    VH = H / ZOOM;
 
-    canvas.style.width = VW + "px";
-    canvas.style.height = VH + "px";
-    canvas.width = Math.round(VW * DPR);
-    canvas.height = Math.round(VH * DPR);
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR * ZOOM, 0, 0, DPR * ZOOM, 0, 0);
 
     const oldGroundY = groundY;
-    groundY = VH - clamp(VH * 0.13, 40, 95);
+    // em pé sobra altura: chão mais alto tira céu vazio e afasta o botão do Dino
+    groundY = VH - (modoCorrida() && VH > VW ? clamp(VH * 0.2, 60, 130) : clamp(VH * 0.13, 40, 95));
     vignetteCache = null;
     buildScenery();
 
@@ -29,6 +47,7 @@ function resize() {
     if (!gameStarted || !dino.jumping) dino.y = groundY - dino.h;
     else dino.y += groundY - oldGroundY;
     if (gameMode === 'fire') fireLayout();
+    else if (modoCorrida()) dino.x = dinoCasa();
 }
 
 /* =========================================================================

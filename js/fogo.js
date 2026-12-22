@@ -88,6 +88,7 @@ function resetFire() {
     fire.roar = 0; fire.ring = 0; fire.triple = 0; fire.freeze = 0; fire.dome = false;
 
     currentPhase = 1;
+    ajustarCamera();
     snapTheme();
     dino.vy = 0; dino.jumping = false; dino.doubleJumped = false; dino.dying = false;
     dino.ducking = false; dino.duck = 0; dino.rot = 0; dino.squash = 0; dino.trail = [];

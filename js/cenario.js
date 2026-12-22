@@ -3,7 +3,7 @@
    4 profundidades: montanhas distantes, colinas, objetos próximos e chão.
    Cada camada anda numa velocidade diferente => sensação real de distância.
    ========================================================================= */
-let farLayer = [], midLayer = [], nearLayer = [], cloudsFar = [], cloudsNear = [], stars = [];
+let nearLayer = [], cloudsFar = [], cloudsNear = [], stars = [];
 
 function makeProp(x) {
     const kinds = THEMES[currentPhase].props;
@@ -16,28 +16,20 @@ function makeProp(x) {
 }
 
 function buildScenery() {
-    farLayer = []; midLayer = []; nearLayer = [];
+    nearLayer = [];
     cloudsFar = []; cloudsNear = []; stars = [];
 
     const span = VW + 400;
-    // relevo proporcional à altura disponível: em telas grandes o horizonte
-    // não fica achatado no canto de baixo
-    for (let x = 0; x < span; x += rand(150, 260)) {
-        farLayer.push({ x: x, h: farH(), w: rand(180, 320), seed: Math.random() * 100 });
-    }
-    for (let x = 0; x < span; x += rand(110, 190)) {
-        midLayer.push({ x: x, h: midH(), w: rand(140, 240), seed: Math.random() * 100 });
-    }
     for (let x = 0; x < span; x += rand(90, 200)) {
         nearLayer.push(makeProp(x));
     }
     const nFar = Math.round(clamp(VW / 220, 5, 14));
-    const nNear = Math.round(clamp(VW / 380, 3, 9));
+    const nNear = Math.round(clamp(VW / 420, 2, 7));
     for (let i = 0; i < nFar; i++) {
-        cloudsFar.push({ x: rand(0, span), y: rand(20, VH * 0.32), s: rand(26, 46), a: rand(0.25, 0.5) });
+        cloudsFar.push({ x: rand(0, span), y: rand(20, VH * 0.32), s: rand(34, 60), a: rand(0.4, 0.7), t: i % 3 });
     }
     for (let i = 0; i < nNear; i++) {
-        cloudsNear.push({ x: rand(0, span), y: rand(15, VH * 0.4), s: rand(40, 72), a: rand(0.45, 0.8) });
+        cloudsNear.push({ x: rand(0, span), y: rand(15, VH * 0.4), s: rand(60, 105), a: rand(0.7, 1), t: i % 3 });
     }
     const nStars = Math.round(clamp(VW * VH / 5200, 80, 320));
     for (let i = 0; i < nStars; i++) {
@@ -45,9 +37,6 @@ function buildScenery() {
     }
     buildNet();
 }
-
-function farH() { return clamp(groundY * rand(0.14, 0.30), 70, 260); }
-function midH() { return clamp(groundY * rand(0.08, 0.16), 40, 140); }
 
 // troca gradualmente os objetos do primeiro plano quando a fase muda
 function refreshScenery() {
@@ -78,13 +67,10 @@ function updateScenery() {
                     o.kind = kinds[Math.floor(Math.random() * kinds.length)];
                     o.scale = rand(0.7, 1.25);
                 }
-                if (o.h !== undefined) o.h = arr === farLayer ? farH() : midH();
             }
         });
     };
 
-    recycle(farLayer, 0.10, () => rand(150, 260));
-    recycle(midLayer, 0.28, () => rand(110, 190));
     recycle(nearLayer, 0.62, () => rand(90, 200));
     recycle(cloudsFar, 0.06, () => rand(120, 260));
     recycle(cloudsNear, 0.14, () => rand(160, 320));
@@ -227,6 +213,16 @@ function drawSky() {
     ctx.fillStyle = halo;
     ctx.beginPath(); ctx.arc(cx, cy, r * 4.5, 0, Math.PI * 2); ctx.fill();
 
+    if (!currentTheme.moon && r > 5) {
+        const R = r * 9;
+        ctx.save();
+        ctx.translate(cx, cy); ctx.rotate(animFrame * 0.0006);
+        ctx.globalAlpha = 0.5;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(raiosTex(), -R, -R, R * 2, R * 2);
+        ctx.restore();
+    }
+
     ctx.fillStyle = currentTheme.sunColor;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
 
@@ -241,76 +237,49 @@ function drawSky() {
     }
 }
 
-function drawCloud(c, tint) {
+function drawCloud(c) {
+    const a = c.a * currentTheme.clouds;
+    if (a < 0.01) return;
+    const w = c.s * 2.6, h = w * 0.47;
     ctx.save();
-    ctx.globalAlpha = c.a * (0.4 + currentTheme.fog * 0.8) * currentTheme.clouds;
-    if (ctx.globalAlpha < 0.01) { ctx.restore(); return; }
-    const grad = ctx.createLinearGradient(0, c.y - c.s * 0.7, 0, c.y + c.s * 0.5);
-    grad.addColorStop(0, '#ffffff');
-    grad.addColorStop(1, tint);
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(c.x, c.y, c.s * 0.5, 0, Math.PI * 2);
-    ctx.arc(c.x + c.s * 0.42, c.y - c.s * 0.16, c.s * 0.62, 0, Math.PI * 2);
-    ctx.arc(c.x + c.s * 0.95, c.y, c.s * 0.48, 0, Math.PI * 2);
-    ctx.arc(c.x + c.s * 0.55, c.y + c.s * 0.22, c.s * 0.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.globalAlpha = a;
+    ctx.drawImage(nuvem(cenaMix > 0.5 ? currentPhase : cenaDe, c.t), c.x, c.y - h / 2, w, h);
     ctx.restore();
 }
 
-/* ---- camadas de relevo ---- */
-function drawFarLayer() {
-    ctx.fillStyle = currentTheme.far;
-    ctx.globalAlpha = 0.75;
-    farLayer.forEach(m => {
-        const base = groundY + 2;
-        ctx.beginPath();
-        ctx.moveTo(m.x, base);
-        ctx.lineTo(m.x + m.w * 0.28, base - m.h * 0.72);
-        ctx.lineTo(m.x + m.w * 0.5, base - m.h);
-        ctx.lineTo(m.x + m.w * 0.72, base - m.h * 0.66);
-        ctx.lineTo(m.x + m.w, base);
-        ctx.closePath();
-        ctx.fill();
-        // neve / brilho no pico
-        ctx.fillStyle = rgba('#ffffff', 0.18);
-        ctx.beginPath();
-        ctx.moveTo(m.x + m.w * 0.5, base - m.h);
-        ctx.lineTo(m.x + m.w * 0.62, base - m.h * 0.78);
-        ctx.lineTo(m.x + m.w * 0.42, base - m.h * 0.8);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = currentTheme.far;
-    });
+/* ---- camadas de relevo: faixas pintadas (ver texturas.js) que se repetem ---- */
+function faixa(tex, vel, larg, alt, a) {
+    if (a < 0.01) return;
+    ctx.globalAlpha = a;
+    for (let x = -((worldX * vel) % larg); x < VW + 20; x += larg) ctx.drawImage(tex, x, groundY + 2 - alt, larg + 0.6, alt);
     ctx.globalAlpha = 1;
-    // névoa atmosférica: apaga a base das montanhas como no mundo real
-    const hz = Math.max(130, groundY * 0.28);
-    const haze = ctx.createLinearGradient(0, groundY - hz, 0, groundY);
-    haze.addColorStop(0, rgba(currentTheme.horizon, 0));
-    haze.addColorStop(1, rgba(currentTheme.horizon, currentTheme.fog));
-    ctx.fillStyle = haze;
-    ctx.fillRect(-20, groundY - hz, VW + 40, hz);
 }
-
+function cruzar(desenha) {
+    if (cenaMix < 1) desenha(cenaDe, 1);
+    desenha(currentPhase, cenaMix);
+}
+function drawFarLayer() {
+    const alt = clamp(groundY * 0.46, 120, 330);
+    cruzar((f, a) => faixa(relevo(f, true), 0.10, alt * 3.2, alt, a));
+}
 function drawMidLayer() {
-    ctx.fillStyle = currentTheme.mid;
-    ctx.globalAlpha = 0.9;
-    midLayer.forEach(m => {
-        const base = groundY + 2;
-        ctx.beginPath();
-        ctx.moveTo(m.x, base);
-        ctx.quadraticCurveTo(m.x + m.w * 0.3, base - m.h * 1.25, m.x + m.w * 0.55, base - m.h * 0.6);
-        ctx.quadraticCurveTo(m.x + m.w * 0.78, base - m.h * 0.1, m.x + m.w, base);
-        ctx.closePath();
-        ctx.fill();
-    });
-    ctx.globalAlpha = 1;
+    const alt = clamp(groundY * 0.27, 80, 200);
+    cruzar((f, a) => faixa(relevo(f, false), 0.28, alt * 4.6, alt, a));
     const hz = Math.max(70, groundY * 0.15);
     const haze = ctx.createLinearGradient(0, groundY - hz, 0, groundY);
     haze.addColorStop(0, rgba(currentTheme.horizon, 0));
-    haze.addColorStop(1, rgba(currentTheme.horizon, currentTheme.fog * 0.45));
+    haze.addColorStop(1, rgba(currentTheme.horizon, currentTheme.fog * 0.5));
     ctx.fillStyle = haze;
     ctx.fillRect(-20, groundY - hz, VW + 40, hz);
+}
+// capim e pedras desfocados passando rente à câmera, só no rodapé
+function drawFrente() {
+    const alt = Math.min(46, (VH - groundY) * 0.62), larg = alt * 6.4, y = VH - alt + 4;
+    cruzar((f, a) => {
+        ctx.globalAlpha = 0.8 * a;
+        for (let x = -((worldX * 1.6) % larg); x < VW + 20; x += larg) ctx.drawImage(frenteTex(f), x, y, larg + 0.6, alt);
+        ctx.globalAlpha = 1;
+    });
 }
 
 function drawProp(p) {
@@ -321,17 +290,30 @@ function drawProp(p) {
     ctx.scale(s, s);
     ctx.fillStyle = dark;
 
-    if (p.kind === 'tree') {
-        ctx.fillStyle = shadeColor(dark, -18);
-        ctx.fillRect(-3, -22, 6, 22);
-        ctx.fillStyle = dark;
-        ctx.beginPath(); ctx.arc(0, -30, 16, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(-11, -24, 11, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(11, -25, 12, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = rgba('#ffffff', 0.10);
-        ctx.beginPath(); ctx.arc(5, -35, 8, 0, Math.PI * 2); ctx.fill();
-    } else if (p.kind === 'bush') {
-        ctx.beginPath(); ctx.arc(-7, -6, 8, 0, Math.PI * 2); ctx.arc(3, -9, 10, 0, Math.PI * 2); ctx.arc(12, -6, 7, 0, Math.PI * 2); ctx.fill();
+    if (PINTADOS[p.kind]) {
+        const [w, h] = PINTADOS[p.kind];
+        const f = [1, 2, 3, 4, 5, 6].find(q => THEMES[q].props.includes(p.kind));
+        // pedra de enfeite fica pequena e apagada: a que machuca é outra
+        const pedra = p.kind === 'rock' || p.kind === 'moonrock';
+        if (pedra) { ctx.scale(0.6, 0.6); ctx.globalAlpha = 0.6; }
+        ctx.drawImage(propTex(p.kind, f), -w / 2, -h, w, h);
+    } else if (p.kind === 'burnt') {
+        // árvore carbonizada, com brasa nas pontas
+        ctx.strokeStyle = '#1a1112'; ctx.lineCap = 'round';
+        [[0, 0, -2, -30, 6], [-2, -28, -15, -48, 3], [-2, -24, 11, -44, 3.4], [-9, -39, -8, -54, 2], [6, -36, 19, -40, 2]].forEach(q => {
+            ctx.lineWidth = q[4]; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[2], q[3]); ctx.stroke();
+        });
+        ctx.fillStyle = rgba('#ff7a1f', 0.5 + 0.4 * Math.sin(animFrame * 0.08 + p.seed));
+        [[-15, -48], [11, -44], [-8, -54], [19, -40]].forEach(q => { ctx.beginPath(); ctx.arc(q[0], q[1], 1.8, 0, 7); ctx.fill(); });
+    } else if (p.kind === 'vent') {
+        // chaminé de vapor
+        ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(-6, -17); ctx.lineTo(6, -17); ctx.lineTo(17, 0); ctx.fill();
+        ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.ellipse(0, -17, 6, 1.8, 0, 0, 7); ctx.fill();
+        for (let i = 0; i < 4; i++) {
+            const t = ((animFrame * 0.006 + i / 4 + p.seed) % 1);
+            ctx.fillStyle = `rgba(190,170,170,${0.22 * (1 - t)})`;
+            ctx.beginPath(); ctx.arc(Math.sin(t * 5 + p.seed) * 5, -20 - t * 46, 4 + t * 11, 0, 7); ctx.fill();
+        }
     } else if (p.kind === 'fence') {
         ctx.fillStyle = shadeColor(dark, 10);
         for (let i = 0; i < 4; i++) ctx.fillRect(i * 13, -20, 4, 20);
@@ -343,23 +325,9 @@ function drawProp(p) {
         ctx.fillRect(5, -29, 11, 5); ctx.fillRect(11, -29, 5, 12);
         ctx.fillStyle = rgba('#ffffff', 0.10);
         ctx.fillRect(-5, -34, 3, 34);
-    } else if (p.kind === 'rock') {
-        ctx.beginPath();
-        ctx.moveTo(-14, 0); ctx.lineTo(-9, -10); ctx.lineTo(0, -14);
-        ctx.lineTo(9, -9); ctx.lineTo(14, 0); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = rgba('#ffffff', 0.12);
-        ctx.beginPath(); ctx.moveTo(-9, -10); ctx.lineTo(0, -14); ctx.lineTo(2, -8); ctx.closePath(); ctx.fill();
     } else if (p.kind === 'skull') {
         ctx.beginPath(); ctx.arc(0, -7, 7, 0, Math.PI * 2); ctx.fill();
         ctx.fillRect(-4, -4, 8, 5);
-    } else if (p.kind === 'pine') {
-        ctx.fillStyle = shadeColor(dark, -20);
-        ctx.fillRect(-2.5, -14, 5, 14);
-        ctx.fillStyle = dark;
-        for (let i = 0; i < 3; i++) {
-            const yy = -14 - i * 12, ww = 18 - i * 4;
-            ctx.beginPath(); ctx.moveTo(-ww, yy); ctx.lineTo(0, yy - 20); ctx.lineTo(ww, yy); ctx.closePath(); ctx.fill();
-        }
     } else if (p.kind === 'deadtree') {
         ctx.strokeStyle = dark; ctx.lineWidth = 3; ctx.lineCap = 'round';
         ctx.beginPath();
@@ -378,10 +346,6 @@ function drawProp(p) {
         ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-3, -24); ctx.lineTo(3, -30); ctx.lineTo(8, 0); ctx.closePath(); ctx.fill();
         ctx.fillStyle = rgba('#ffffff', 0.35);
         ctx.beginPath(); ctx.moveTo(-3, -24); ctx.lineTo(3, -30); ctx.lineTo(2, -2); ctx.closePath(); ctx.fill();
-    } else if (p.kind === 'moonrock') {
-        ctx.beginPath(); ctx.ellipse(0, -5, 16, 8, 0, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = rgba('#000000', 0.25);
-        ctx.beginPath(); ctx.arc(-5, -7, 3, 0, Math.PI * 2); ctx.arc(6, -5, 2, 0, Math.PI * 2); ctx.fill();
     } else if (p.kind === 'flag') {
         ctx.fillStyle = '#cccccc'; ctx.fillRect(-1, -30, 2, 30);
         ctx.fillStyle = '#3498db'; ctx.fillRect(1, -30, 16, 10);
@@ -436,56 +400,10 @@ function drawNearLayer() {
     nearLayer.forEach(drawProp);
 }
 
-/* ---- chão com textura que rola de verdade ---- */
+/* ---- chão pintado, que rola na velocidade do Dino ---- */
 function drawGround() {
-    const h = VH - groundY + 20;
-    const g = ctx.createLinearGradient(0, groundY, 0, VH);
-    g.addColorStop(0, currentTheme.ground);
-    g.addColorStop(0.28, shadeColor(currentTheme.ground, -12));
-    g.addColorStop(0.4, currentTheme.soil);
-    g.addColorStop(1, shadeColor(currentTheme.soil, -30));
-    ctx.fillStyle = g;
-    ctx.fillRect(-20, groundY, VW + 40, h);
-
-    // linha de horizonte com luz por cima
-    ctx.fillStyle = rgba('#ffffff', 0.22);
-    ctx.fillRect(-20, groundY - 1, VW + 40, 2);
-
-    // detalhes que acompanham a velocidade (grama, pedrinhas, rachaduras)
-    const SP = 22;
-    const off = worldX % SP;
-    const count = Math.ceil(VW / SP) + 2;
-    const baseIdx = Math.floor(worldX / SP);
-
-    for (let i = 0; i < count; i++) {
-        const idx = baseIdx + i;
-        const x = i * SP - off;
-        const r1 = hash(idx), r2 = hash(idx * 2.3), r3 = hash(idx * 5.7);
-
-        if (r1 < 0.55) {
-            // tufos de grama / pelo do solo
-            const gh = 4 + r2 * 6;
-            ctx.strokeStyle = shadeColor(currentTheme.ground, r3 > 0.5 ? 22 : -22);
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.moveTo(x + r2 * 10, groundY + 1);
-            ctx.lineTo(x + r2 * 10 + (r3 - 0.5) * 5, groundY + 1 - gh);
-            ctx.stroke();
-        }
-        if (r2 < 0.32) {
-            ctx.fillStyle = rgba('#000000', 0.16);
-            ctx.beginPath();
-            ctx.ellipse(x + r1 * 18, groundY + 12 + r3 * 22, 2 + r3 * 3, 1.2 + r3 * 1.6, 0, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        if (r3 < 0.18) {
-            ctx.strokeStyle = rgba('#000000', 0.12);
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(x, groundY + 18 + r1 * 20);
-            ctx.lineTo(x + 12 + r2 * 14, groundY + 20 + r2 * 20);
-            ctx.stroke();
-        }
-    }
+    ctx.fillStyle = shadeColor(currentTheme.soil, -34);
+    ctx.fillRect(-20, groundY + 1, VW + 40, VH - groundY + 20);
+    cruzar((f, a) => { ctx.globalAlpha = a; desenharChao(f, -20, VW + 20, groundY, worldX - 20); ctx.globalAlpha = 1; });
 }
 

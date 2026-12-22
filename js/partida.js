@@ -3,6 +3,7 @@
    ========================================================================= */
 document.getElementById("startShipBtn").onclick = startShipMode;
 document.getElementById("startFireBtn").onclick = startFireMode;
+document.getElementById("startVolcBtn").onclick = startVolcano;
 
 /* Entrada única do modo corrida. Passa por resetGame() porque "Voltar ao
    menu" não zerava a partida: quem morria, voltava ao menu e clicava em
@@ -21,12 +22,13 @@ function beginRun() {
 document.getElementById("startBtn").onclick = beginRun;
 
 // volta o cenário para a fase 1 de uma vez, sem transição
-function snapTheme() {
+function snapTheme(fase = 1) {
+    currentPhase = fase; cenaDe = fase; cenaMix = 1;
     ['skyTop', 'skyBottom', 'horizon', 'ground', 'soil', 'far', 'mid', 'near', 'sunColor',
-     'fog', 'sunX', 'sunY', 'sunR', 'clouds'].forEach(k => { currentTheme[k] = THEMES[1][k]; });
+     'fog', 'sunX', 'sunY', 'sunR', 'clouds'].forEach(k => { currentTheme[k] = THEMES[fase][k]; });
     currentTheme.stars = 0;
     currentTheme.moon = false;
-    currentTheme.light = THEMES[1].light;
+    currentTheme.light = THEMES[fase].light;
     currentTheme.netAlpha = 0;
     buildScenery();
 }
@@ -34,6 +36,7 @@ function snapTheme() {
 function resetGame() {
     document.getElementById("pauseScreen").style.display = "none";
     if (gameMode === 'fire') { resetFire(); return; }
+    if (gameMode === 'volcano') { vulcReiniciar(); return; }
     if (sessionMode === 'run' && gameMode === 'ship') { gameMode = 'run'; endCutscene(); }
     if (gameMode === 'ship') {
         gameOver = false; gameStarted = true; gamePaused = false;
@@ -54,6 +57,8 @@ function resetGame() {
     gameStarted = true;
     gamePaused = false;
     score = 0;
+    ajustarCamera();
+    dino.x = dinoCasa();        // a decolagem no meio da corrida larga o Dino noutro lugar
     gameSpeed = 5; baseGameSpeed = 5;
     currentPhase = 1;
     obstacles = []; obstacleTimer = 0;
@@ -105,10 +110,13 @@ function goMenu() {
     document.getElementById("duckBtn").style.display = "none";
     roarBtn.style.display = "none";
     dino.ducking = false;
-    dino.x = 80;                       // o Modo Fogo põe o Dino no meio da tela
+    ajustarCamera();
+    snapTheme();
+    dino.x = dinoCasa();               // o Modo Fogo põe o Dino no meio da tela
     dino.y = groundY - dino.h;
     bgMusic.pause();
     renderPerfis();
+    renderVulcCard();
     renderDesafio();
 }
 document.getElementById("backToMenu").onclick = goMenu;
@@ -116,6 +124,7 @@ document.getElementById("backToMenu").onclick = goMenu;
 let overShownAt = 0;
 function showGameOver() {
     overShownAt = performance.now();
+    if (sessionMode === 'volcano') vulcTelaFinal();
     document.getElementById("gameOverScreen").style.display = "flex";
 }
 

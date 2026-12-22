@@ -2,11 +2,13 @@
    BOOT
    ========================================================================= */
 renderPerfis();
+renderVulcCard();
 renderDesafio();
 resize();
 window.addEventListener("resize", resize);
 window.addEventListener("orientationchange", () => setTimeout(resize, 200));
 requestAnimationFrame(loop);
+preaquecer([1, 2, 6, 3, 4, 5]);
 
 // Service worker: faz o jogo funcionar offline.
 // Quando uma versão nova assume o controle, recarrega a página uma vez — sem

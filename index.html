@@ -68,6 +68,11 @@
         </div>
         <input type="file" id="faceUpload" accept="image/*">
 
+        <button id="startVolcBtn" title="Jogar o mundo do Vulcão">
+            <span class="vi">🌋</span>
+            <span class="vt"><b>Mundo do Vulcão</b><small id="volcInfo"></small></span>
+            <span class="vs" id="volcStars"></span>
+        </button>
         <div class="btn-row">
             <button class="btn" id="startBtn">🦖 Correr</button>
             <button class="btn ship" id="startShipBtn">🚀 Modo Nave</button>
@@ -96,6 +101,7 @@
                 <div class="fact"><span>🌎</span><span>5 mundos e, aos 3.000 pontos, a <b>decolagem</b> para o espaço</span></div>
                 <div class="fact"><span>⬇️</span><span><b>Agache</b> para passar por baixo dos rasantes</span></div>
                 <div class="fact"><span>🚀</span><span>No <b>Modo Nave</b>, segure para subir e solte para descer</span></div>
+                <div class="fact"><span>🌋</span><span>No <b>Vulcão</b> você tem 3 corações: pule os buracos, fuja da lava e vença o <b>Magmassauro</b> pegando os cristais de gelo 💎</span></div>
                 <div class="fact"><span>🔥</span><span>No <b>Modo Fogo</b>, toque onde quer cuspir fogo (segure e arraste para rajada) e proteja os ovos. O fôlego acaba; o <b>Rugido</b> limpa a tela</span></div>
             </div>
         </div>
@@ -148,9 +154,10 @@
 <!-- ===================== FIM DE JOGO ===================== -->
 <div id="gameOverScreen" class="overlay">
     <div class="card">
-        <div class="go-title">Fim de jogo</div>
+        <div class="go-title" id="goTitle">Fim de jogo</div>
         <div class="tag" id="goModeTag" style="margin-top:6px">🦖 Corrida</div>
         <div id="recordBadge" class="record-badge">🏆 Novo recorde!</div>
+        <div id="goStars" hidden></div>
         <div class="big-score" id="finalScoreBig">0</div>
         <div class="tag" style="letter-spacing:3px">pontos</div>
 
@@ -202,6 +209,7 @@
 <script src="js/loja.js"></script>
 <script src="js/cores.js"></script>
 <script src="js/temas.js"></script>
+<script src="js/texturas.js"></script>
 <script src="js/cenario.js"></script>
 <script src="js/particulas.js"></script>
 <script src="js/itens.js"></script>
@@ -211,6 +219,7 @@
 <script src="js/desafio.js"></script>
 <script src="js/nave.js"></script>
 <script src="js/fogo.js"></script>
+<script src="js/vulcao.js"></script>
 <script src="js/loop.js"></script>
 <script src="js/controles.js"></script>
 <script src="js/foto.js"></script>

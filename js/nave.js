@@ -15,8 +15,9 @@ const SHIP_TOP_BAIXO = 66;     // tela baixa (celular deitado): o HUD vira uma l
 let gameMode = 'run';          // 'run' | 'ship'
 let sessionMode = 'run';       // com o que a partida COMEÇOU (define o recorde)
 let bestShip = Number(localStorage.getItem(K("recorde_nave"))) || 0;
+let bestVolc = Number(localStorage.getItem(K("recorde_vulcao"))) || 0;
 let bestFire = Number(localStorage.getItem(K("recorde_fogo"))) || 0;
-function bestOf(modo) { return modo === 'ship' ? bestShip : modo === 'fire' ? bestFire : bestScore; }
+function bestOf(modo) { return modo === 'volcano' ? bestVolc : modo === 'ship' ? bestShip : modo === 'fire' ? bestFire : bestScore; }
 
 const ship = {
     x: 0, y: 0, vy: 0, w: 58, h: 30,
@@ -1076,6 +1077,7 @@ function launchToSpace() {
     dino.ducking = false;
     const pontos = score;
     gameMode = 'ship';
+    ajustarCamera();
     resetSpace();
     score = pontos;
     spaceSector = spaceSectorFor(score);
@@ -1097,6 +1099,7 @@ function startShipMode() {
     document.getElementById('pauseBtn').style.display = 'flex';
     document.getElementById('pauseBtn').textContent = '⏸';
     document.getElementById('pauseScreen').style.display = 'none';
+    ajustarCamera();
     runCoins = 0; runMaxCombo = 0; runKills = 0;
     resetSpace();
     startCutscene('launch');

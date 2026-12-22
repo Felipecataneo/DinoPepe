@@ -118,6 +118,41 @@ O recorde do Modo Nave é guardado separado do recorde da corrida.
 
 ---
 
+## 🌋 Mundo do Vulcão
+
+A primeira fase com começo, meio e chefão (~2 minutos), num percurso fixo que dá para aprender.
+
+1. **Chão que Racha:** buracos de lava e pontes que desabam meio segundo depois de pisadas.
+2. **Maré de Lava:** a lava sobe e cobre o chão; só escapa quem vai pelas plataformas.
+3. **Magmassauro:** cabeça baixa = pule, cabeça erguida = agache. Depois de cada sequência
+   passa um **cristal de gelo** 💎: pegue-o para revidar. São 4 acertos.
+
+* ❤️ **3 corações** em vez de morte instantânea; cair na lava arremessa o Dino para cima.
+* 🚩 **Checkpoint** no início de cada trecho, que também devolve um coração.
+* ⭐ **3 estrelas:** vencer o chefão, não usar checkpoint, pegar 80% das moedas.
+  Podem ser ganhas em partidas diferentes e ficam salvas por perfil.
+
+Conferido com bots: com tempo perfeito a fase é vencível sem dano em 4 tamanhos de tela; com
+atraso de reação sorteado (até 0,33s) o bot sempre termina, com 0 a 7 mortes. Falta o teste
+que importa, que é ver uma criança jogando.
+
+## 🎨 Visual pintado
+
+* **Câmera aproximada** na corrida e no Vulcão: em pé, o Dino fica ~34% maior num celular
+  de 390px, e a tela mostra sempre ~290px de mundo.
+* **Montanhas, nuvens, chão e árvores com textura**, pintados pixel a pixel uma única vez
+  (`js/texturas.js`) e depois só carimbados. Nenhuma imagem é baixada.
+* **Dino refeito:** escamas, placas na barriga, garras, dentes, mandíbula que abre no pulo e luz
+  de contorno na cor do céu. A foto, os chapéus e as skins continuam valendo.
+
+## 🗂️ Organização do código
+
+Sem build: o `index.html` carrega `css/style.css` e os scripts de `js/` em ordem. São scripts
+comuns que dividem o escopo global, então a **ordem importa**. Script novo precisa entrar no
+`index.html` **e** na lista `CODE` do `sw.js`, senão falta quando o jogo está offline.
+
+---
+
 ## 🔥 Modo Fogo
 
 O terceiro modo, na tela inicial, feito para o dedo. O Dino fica de guarda no ninho e

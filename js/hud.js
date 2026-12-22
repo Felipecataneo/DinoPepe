@@ -100,6 +100,7 @@ function endGame() {
         return;
     }
 
+    if (gameMode === 'volcano') vulc.fim = true;
     hitSound();
     dino.dying = true;
     dino.vy = -7.5;
@@ -148,6 +149,9 @@ function finishScoreboard() {
         } else if (sessionMode === 'fire') {
             bestFire = finalScoreNum;
             localStorage.setItem(K("recorde_fogo"), bestFire);
+        } else if (sessionMode === 'volcano') {
+            bestVolc = finalScoreNum;
+            localStorage.setItem(K("recorde_vulcao"), bestVolc);
         } else {
             bestScore = finalScoreNum;
         }
@@ -161,6 +165,7 @@ function finishScoreboard() {
 
     document.getElementById("goModeTag").textContent =
         sessionMode === 'fire' ? `🔥 Modo Fogo · onda ${fire.wave}`
+        : sessionMode === 'volcano' ? `🌋 Vulcão · ${VULC_TRECHOS[vulc.trecho].nome}`
         : sessionMode === 'ship' ? '🚀 Modo Nave'
         : gameMode === 'ship' ? '🦖 Corrida → 🚀 Espaço'
         : '🦖 Corrida';

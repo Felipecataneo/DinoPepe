@@ -9,6 +9,7 @@ function spawnAmbient() {
     if (kind === 'pollen') { p.r = rand(1, 2.6); p.sp = rand(0.25, 0.6); p.bob = rand(0, 6.28); p.color = '#fff6b0'; }
     else if (kind === 'sand') { p.r = rand(6, 26); p.sp = rand(1.1, 2.2); p.color = '#e6c48a'; p.y = rand(groundY - 90, groundY - 2); }
     else if (kind === 'firefly') { p.r = rand(1.4, 2.8); p.sp = rand(0.2, 0.5); p.bob = rand(0, 6.28); p.color = '#c9ff6b'; }
+    else if (kind === 'ember') { p.r = rand(0.8, 2.4); p.sp = rand(0.3, 1.1); p.bob = rand(0, 6.28); p.sobe = rand(0.3, 1.1); p.y = rand(groundY * 0.4, groundY); p.color = Math.random() < 0.3 ? '#8d8084' : '#ff9a3c'; }
     else if (kind === 'data') { p.r = rand(1.4, 3); p.sp = rand(0.5, 1.5); p.color = '#7ef0ff'; }
     else { p.r = rand(0.6, 2); p.sp = rand(0.8, 2.4); p.color = '#dfe8ff'; }
     ambient.push(p);
@@ -20,6 +21,7 @@ function updateAmbient() {
         p.life--;
         p.x -= gameSpeed * 0.22 * p.sp + p.sp;
         if (p.bob !== undefined) { p.bob += 0.04; p.y += Math.sin(p.bob) * 0.5; }
+        if (p.sobe) p.y -= p.sobe;
     });
     ambient = ambient.filter(p => p.life > 0 && p.x > -40);
 }

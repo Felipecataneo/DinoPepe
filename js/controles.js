@@ -54,7 +54,7 @@ document.addEventListener("keydown", e => {
 });
 
 function setDuck(v) {
-    if (gameMode !== 'run' || gameOver || gamePaused || !gameStarted) { dino.ducking = false; return; }
+    if (!modoCorrida() || gameOver || gamePaused || !gameStarted) { dino.ducking = false; return; }
     dino.ducking = v;
     if (v) { jumpHeld = false; jumpBuffer = 0; }
 }
@@ -96,7 +96,7 @@ canvas.addEventListener("touchmove", e => {
         fireMove(t.clientX, t.clientY);
         return;
     }
-    if (!swipeAtivo || swipeDucked || gameMode !== 'run') return;
+    if (!swipeAtivo || swipeDucked || !modoCorrida()) return;
     const t = e.changedTouches[0];
     if (t.clientY - swipeY < SWIPE_DIST) return;
     if (Date.now() - swipeT > SWIPE_MS) { swipeAtivo = false; return; }
@@ -118,7 +118,7 @@ window.addEventListener("touchcancel", soltarToque);
 
 // desfaz um pulo que acabou de começar, para o arrasto virar agachada
 function cancelarPuloParaAgachar() {
-    if (gameMode !== 'run') return;
+    if (!modoCorrida()) return;
     if (dino.jumping && dino.vy < 0) {
         dino.vy = 2;                 // já começa a descer
         dino.doubleJumped = true;    // e não emenda pulo duplo
