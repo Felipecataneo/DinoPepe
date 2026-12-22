@@ -88,7 +88,10 @@ function perfilPerto(fase, u) {
         const t = u * 64, i = Math.floor(t), f = Math.abs(t - i - 0.5) * 2;
         h += (1 - f) * (0.14 + hash(i % 64 * 5.3) * 0.22);
     } else if (fase === 1) h += Math.abs(Math.sin(u * Math.PI * 90)) * 0.02 + n(24, 33) * 0.05;
-    else if (fase === 6) h = 0.2 + crista(n(2, 130)) * 0.45 + crista(n(5, 77)) * 0.26;
+    else if (fase === 7) {      // copas da mata, com umas árvores mais altas
+        const t = u * 46, i = Math.floor(t), f = t - i;
+        h += Math.sqrt(Math.max(0, 1 - Math.pow(f * 2 - 1, 2))) * (0.07 + hash(i % 46 * 7.7) * 0.13);
+    } else if (fase === 6) h = 0.2 + crista(n(2, 130)) * 0.45 + crista(n(5, 77)) * 0.26;
     return h;
 }
 
@@ -109,7 +112,7 @@ function relevo(fase, longe) {
             // amostra larga = planos de rocha; amostra curta = só um grão leve
             const u = x * e * 0.5, v = y * e * 0.62 + (longe ? 0 : 90), q = longe ? 5 : 4;
             const luz = (ruido(u + q * lado, v + q) - ruido(u - q * lado, v - q)) * 0.62 + (ruido(x * 2, y * 2) - 0.5) * 0.05;
-            let l = 0.92 + (cidade ? 0 : luz * (fase === 1 && !longe ? 0.8 : fase === 6 ? 2 : 1.35) + clamp(incl * lado, -1, 1) * -0.34 * Math.exp(-d / 60));
+            let l = 0.92 + (cidade ? 0 : luz * (fase === 7 && !longe ? 1.9 : fase === 1 && !longe ? 0.8 : fase === 6 ? 2 : 1.35) + clamp(incl * lado, -1, 1) * -0.34 * Math.exp(-d / 60));
             const nevoa = (longe ? 0.12 + Math.pow(y / H, 1.6) * 0.88 : Math.pow(y / H, 2.2)) * t.fog;
             mistura(s, base, nev, nevoa, 1);
             l = clamp(l, 0.45, 1.5);
@@ -118,6 +121,12 @@ function relevo(fase, longe) {
                 const neve = clamp((H * 0.44 - y + (ruido(x * 2, y) - 0.5) * 70) / 14, 0, 1) * (fase === 1 ? 0.8 : 0.3);
                 const b = clamp(0.95 + luz * 1.6, 0.7, 1.1);
                 s[0] += (246 * b - s[0]) * neve; s[1] += (250 * b - s[1]) * neve; s[2] += (255 * b - s[2]) * neve;
+            }
+            if (fase === 7 && longe) {                      // cachoeiras escorrendo das serras
+                for (const cx of [0.23, 0.71]) {
+                    const px = (x / W - cx) * W + (ruido(y * 0.7, cx * 99) - 0.5) * 8, a = clamp(1 - Math.abs(px) / 5, 0, 1) * clamp(d / 30, 0, 1) * 0.85;
+                    s[0] += (240 - s[0]) * a; s[1] += (252 - s[1]) * a; s[2] += (255 - s[2]) * a;
+                }
             }
             if (fase === 2) {                               // estratos horizontais
                 const f = Math.sin(y * 0.33 + ruido(x, y * 0.5) * 7) * 0.07 + 1;
@@ -193,7 +202,7 @@ function chaoTex(fase) {
             });
         }
         k.lineCap = 'round';
-        if (fase === 1 || fase === 3) {
+        if (fase === 1 || fase === 3 || fase === 7) {
             for (let i = 0; i < 520; i++) {
                 const h = 6 + hash(i * 2.7) * (hash(i * 9.1) > 0.9 ? 21 : 13), dx = (hash(i * 5.3) - 0.5) * 11, y = A + 3 + hash(i * 1.9) * 9;
                 repete(hash(i * 13.7) * W, () => {
@@ -240,7 +249,7 @@ function desenharChao(fase, x0, x1, y, mundo, altura) {
 
 /* ---- plantas e pedras do primeiro plano: muitas pinceladas pequenas,
    das escuras (fundo) para as claras (lado do sol) ---- */
-const PINTADOS = { tree: [64, 74], bush: [50, 32], pine: [46, 74], rock: [48, 32], moonrock: [48, 32], lavarock: [54, 44] };
+const PINTADOS = { tree: [64, 74], bush: [50, 32], pine: [46, 74], rock: [48, 32], moonrock: [48, 32], lavarock: [54, 44], samambaia: [60, 36], palmeira: [84, 108] };
 function propTex(kind, fase) {
     return textura(`prop${kind}${fase}`, () => {
         const E = 3, [w, h] = PINTADOS[kind], c = novaTela(w * E, h * E), k = c.getContext('2d');
@@ -257,6 +266,21 @@ function propTex(kind, fase) {
                 const luz = clamp((-(x / rx) * 0.45 - (y - cy) / ry * 0.65) * 26 + i / 260 * 26 - 16, -34, 38);
                 k.fillStyle = shadeColor(cor, Math.round(luz));
                 k.beginPath(); k.ellipse(x, y, 2 + r(i + 90) * 2.6, 1.5 + r(i + 40) * 1.5, r(i + 7) * 3, 0, tau); k.fill();
+            }
+        } else if (kind === 'samambaia' || kind === 'palmeira') {
+            const palma = kind === 'palmeira', oy = palma ? -80 : -3;
+            if (palma) for (let i = 0; i < 20; i++) {           // tronco em anéis, levemente curvo
+                const t = i / 19, x = Math.sin(t * 1.5) * 7;
+                k.fillStyle = shadeColor('#7a5c3a', Math.round((i % 2) * 14 - t * 6)); k.beginPath(); k.ellipse(x - 7, -t * 80, 5.2 - t * 2, 3.2, 0, 0, tau); k.fill();
+            }
+            const n = palma ? 11 : 9;
+            for (let q = 0; q < n; q++) {                        // folhas em arco, com folíolos
+                const a = palma ? -Math.PI * 1.12 + q / (n - 1) * Math.PI * 1.24 : -Math.PI * 0.94 + q / (n - 1) * Math.PI * 0.88, L = palma ? 34 + r(q) * 7 : 22 + r(q) * 9;
+                for (let i = 0; i < 18; i++) {
+                    const t = i / 17, x = Math.cos(a) * L * t, y = oy + Math.sin(a) * L * t * 0.8 + t * t * (palma ? 24 : 12), c2 = (1 - Math.abs(t - 0.4)) * (palma ? 9 : 6);
+                    k.strokeStyle = shadeColor(cor, Math.round(q % 2 * 20 - 8 + t * 18 - Math.cos(a) * 8)); k.lineWidth = 1.7;
+                    k.beginPath(); k.moveTo(x - 3, y + c2); k.lineTo(x, y); k.lineTo(x + 3, y + c2 * 0.9); k.stroke();
+                }
             }
         } else if (kind === 'pine') {
             k.fillStyle = '#2a1d18'; k.fillRect(-2.5, -14, 5, 14);
@@ -289,7 +313,7 @@ function frenteTex(fase) {
         const W = 128, H = 20, c = novaTela(W, H), k = c.getContext('2d');
         k.fillStyle = shadeColor(THEMES[fase].near, -34); k.strokeStyle = k.fillStyle;
         for (let i = 0; i < 6; i++) {
-            const x = 10 + i * 21 + hash(i * 3) * 8, folha = fase === 1 || fase === 3;
+            const x = 10 + i * 21 + hash(i * 3) * 8, folha = fase === 1 || fase === 3 || fase === 7;
             if (folha) for (let q = 0; q < 6; q++) {
                 k.lineWidth = 1.8; k.beginPath(); k.moveTo(x, H);
                 k.quadraticCurveTo(x + (q - 2.5) * 1.4, H - 8, x + (q - 2.5) * 3.4, H - 8 - hash(i * 9 + q) * 9); k.stroke();
@@ -317,7 +341,8 @@ function preaquecer(fases) {
     fases.forEach(f => {
         fila.push(() => relevo(f, true), () => relevo(f, false), () => chaoTex(f), () => { nuvem(f, 0); nuvem(f, 1); nuvem(f, 2); },
             () => { frenteTex(f); THEMES[f].props.forEach(p => { if (PINTADOS[p]) propTex(p, f); });
-                if (f === 6) { propTex('lavarock', 6); coneTex(); } });
+                if (f === 6) { propTex('lavarock', 6); coneTex(); }
+                if (f === 7) { propTex('rock', 2); folhagemTex(); } });
     });
     const passo = () => { const t = fila.shift(); if (!t) return; t(); setTimeout(passo, 60); };
     setTimeout(passo, 300);

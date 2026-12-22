@@ -15,9 +15,8 @@ const SHIP_TOP_BAIXO = 66;     // tela baixa (celular deitado): o HUD vira uma l
 let gameMode = 'run';          // 'run' | 'ship'
 let sessionMode = 'run';       // com o que a partida COMEÇOU (define o recorde)
 let bestShip = Number(localStorage.getItem(K("recorde_nave"))) || 0;
-let bestVolc = Number(localStorage.getItem(K("recorde_vulcao"))) || 0;
 let bestFire = Number(localStorage.getItem(K("recorde_fogo"))) || 0;
-function bestOf(modo) { return modo === 'volcano' ? bestVolc : modo === 'ship' ? bestShip : modo === 'fire' ? bestFire : bestScore; }
+function bestOf(modo) { return modo === 'mundo' ? mundoRecorde(mundo) : modo === 'ship' ? bestShip : modo === 'fire' ? bestFire : bestScore; }
 
 const ship = {
     x: 0, y: 0, vy: 0, w: 58, h: 30,

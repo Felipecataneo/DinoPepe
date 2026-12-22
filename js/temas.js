@@ -57,6 +57,16 @@ const THEMES = {
         fog: 0.5, sunColor: '#ffb066', sunX: 0.72, sunY: 0.3, sunR: 0.1,
         light: 'rgba(255,90,20,0.14)', stars: 0, clouds: 0.95, moon: false,
         props: ['burnt', 'vent', 'burnt'], ambient: 'ember'
+    },
+    // só no Vale dos Dinossauros (js/vale.js)
+    7: {
+        label: "VALE DOS DINOSSAUROS 🦖",
+        skyTop: '#2f8fa8', skyBottom: '#f6dc9a', horizon: '#fff0c2',
+        ground: '#6aa83c', soil: '#5a3f28',
+        far: '#6f9a8c', mid: '#3f7a46', near: '#2f6b34',
+        fog: 0.62, sunColor: '#fff2bd', sunX: 0.7, sunY: 0.3, sunR: 28,
+        light: 'rgba(255,225,130,0.14)', stars: 0, clouds: 0.8, moon: false,
+        props: ['samambaia', 'palmeira', 'samambaia', 'bush'], ambient: 'pollen'
     }
 };
 
@@ -100,7 +110,7 @@ function updateTheme(forcada) {
         refreshScenery();
     }
     setMusicMood(currentPhase === 1 ? 'fazenda' : currentPhase === 2 ? 'deserto'
-               : currentPhase === 3 ? 'floresta' : currentPhase === 4 ? 'espaco' : currentPhase === 5 ? 'cyber' : 'vulcao');
+               : currentPhase === 3 ? 'floresta' : currentPhase === 4 ? 'espaco' : currentPhase === 5 ? 'cyber' : currentPhase === 7 ? 'vale' : 'vulcao');
     const t = THEMES[currentPhase];
     const k = 0.02;
     cenaMix = Math.min(1, cenaMix + 0.012);

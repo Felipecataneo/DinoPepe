@@ -93,7 +93,8 @@ const MOODS = {
     floresta:{ lp: 2600,  hp: 40,  rate: 0.94 },
     espaco:  { lp: 4200,  hp: 320, rate: 0.90 },
     cyber:   { lp: 3200,  hp: 240, rate: 0.92 },
-    vulcao:  { lp: 5200,  hp: 30,  rate: 1.05 }
+    vulcao:  { lp: 5200,  hp: 30,  rate: 1.05 },
+    vale:    { lp: 9000,  hp: 30,  rate: 1.03 }
 };
 
 function routeMusic() {

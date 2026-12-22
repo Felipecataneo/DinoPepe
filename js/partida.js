@@ -3,7 +3,6 @@
    ========================================================================= */
 document.getElementById("startShipBtn").onclick = startShipMode;
 document.getElementById("startFireBtn").onclick = startFireMode;
-document.getElementById("startVolcBtn").onclick = startVolcano;
 
 /* Entrada única do modo corrida. Passa por resetGame() porque "Voltar ao
    menu" não zerava a partida: quem morria, voltava ao menu e clicava em
@@ -36,7 +35,7 @@ function snapTheme(fase = 1) {
 function resetGame() {
     document.getElementById("pauseScreen").style.display = "none";
     if (gameMode === 'fire') { resetFire(); return; }
-    if (gameMode === 'volcano') { vulcReiniciar(); return; }
+    if (gameMode === 'mundo') { mundoReiniciar(); return; }
     if (sessionMode === 'run' && gameMode === 'ship') { gameMode = 'run'; endCutscene(); }
     if (gameMode === 'ship') {
         gameOver = false; gameStarted = true; gamePaused = false;
@@ -116,7 +115,7 @@ function goMenu() {
     dino.y = groundY - dino.h;
     bgMusic.pause();
     renderPerfis();
-    renderVulcCard();
+    renderMundos();
     renderDesafio();
 }
 document.getElementById("backToMenu").onclick = goMenu;
@@ -124,7 +123,7 @@ document.getElementById("backToMenu").onclick = goMenu;
 let overShownAt = 0;
 function showGameOver() {
     overShownAt = performance.now();
-    if (sessionMode === 'volcano') vulcTelaFinal();
+    if (sessionMode === 'mundo') mundoTelaFinal();
     document.getElementById("gameOverScreen").style.display = "flex";
 }
 

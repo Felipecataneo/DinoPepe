@@ -37,9 +37,9 @@ function tick() {
         return;
     }
 
-    // --- mundo do vulcão ---
-    if (gameMode === 'volcano') {
-        if (!gamePaused) vulcTick();
+    // --- mundos (vulcão, vale...) ---
+    if (gameMode === 'mundo') {
+        if (!gamePaused) mundoTick();
         if (gameOver && deathTimer > 0) {
             deathTimer--;
             if (deathTimer === 0) showGameOver();
@@ -164,7 +164,7 @@ function render() {
         return;
     }
 
-    if (gameMode === 'volcano') vulcRender(); else {
+    if (gameMode === 'mundo') mundo.desenhar(); else {
     drawBackdrop();
     drawCoins();
     drawPowerups();
@@ -192,7 +192,7 @@ function render() {
     }
 
     drawScore();
-    if (gameMode === 'volcano') drawVulcBar(); else drawPowerupBar();
+    if (gameMode === 'mundo') drawMundoBar(); else drawPowerupBar();
 }
 
 let lastTime = 0, accumulator = 0;

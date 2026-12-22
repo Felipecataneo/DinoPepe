@@ -13,13 +13,15 @@ let groundY = 340;
    Nave e Fogo precisam da tela inteira e continuam em 1:1. VW/VH já saem
    divididos pelo zoom, então o resto do jogo não precisa saber dele. */
 let ZOOM = 1;
-function modoCorrida() { return gameMode === 'run' || gameMode === 'volcano'; }
+function modoCorrida() { return gameMode === 'run' || gameMode === 'mundo'; }
 function zoomIdeal() {
     if (!modoCorrida()) return 1;
     const w = window.innerWidth, h = window.innerHeight;
+    const larg = gameMode === 'mundo' && mundo.largura;
+    if (larg && h > w) return clamp(w / larg, 0.8, 1.8);
     return h > w ? clamp(w / 290, 1, 1.8) : clamp(h / 560, 1, 1.8);
 }
-function dinoCasa() { return VW < 480 ? 28 : 80; }
+function dinoCasa() { return gameMode === 'mundo' && mundo.casa ? mundo.casa() : VW < 480 ? 28 : 80; }
 function ajustarCamera() { if (zoomIdeal() !== ZOOM) resize(); }
 
 function resize() {

@@ -74,8 +74,8 @@ const dino = {
         const pesAntes = this.y + this.h;
         this.y += this.vy;
 
-        // na corrida o piso é sempre o chão; no Vulcão há plataformas e buracos
-        this.chao = gameMode === 'volcano' ? vulcPiso(pesAntes) : groundY;
+        // na corrida o piso é sempre o chão; nos mundos há plataformas e buracos
+        this.chao = gameMode === 'mundo' ? mundoPiso(pesAntes) : groundY;
         const floor = this.chao - this.h;
         if (this.y >= floor) {
             const impact = clamp(this.vy / 16, 0, 1.4);
@@ -329,7 +329,7 @@ const dino = {
 
     draw() {
         const feetY = this.y + this.h;
-        const piso = gameMode === 'volcano' ? this.chao : groundY;
+        const piso = gameMode === 'mundo' ? this.chao : groundY;
         const above = clamp(piso - feetY, 0, 200);
 
         /* sombra: encolhe e clareia conforme sobe — leitura de altura */

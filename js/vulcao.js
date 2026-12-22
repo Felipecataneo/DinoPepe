@@ -1,43 +1,16 @@
 /* =========================================================================
-   MUNDO DO VULCÃO 🌋
-   Uma fase com começo, meio e chefão, em vez de corrida infinita:
+   MUNDO DO VULCÃO 🌋  (o motor comum está em mundos.js)
      1. Chão que Racha — buracos de lava e pontes que desabam depois de pisadas
      2. Maré de Lava  — a lava sobe e cobre o chão: só escapa quem vai por cima
      3. Magmassauro   — desvie dos ataques e pegue o cristal de gelo para revidar
-   O percurso é fixo (dá para aprender), com checkpoint no início de cada
-   trecho e 3 corações. As medidas são em QUADROS de corrida (q), convertidos
-   para px pela velocidade do trecho: assim um buraco de 16q pede o mesmo pulo
-   em qualquer velocidade. Referência: o pulo curto dura ~15q e o longo ~39q.
+   São 3 corações, e cada checkpoint devolve um.
    ========================================================================= */
-const VULC_TRECHOS = [
-    { nome: 'Chão que Racha', vel: 5.0 },
-    { nome: 'Maré de Lava',   vel: 5.4 },
-    { nome: 'Magmassauro',    vel: 5.4 }
-];
-const VULC_VIDAS = 3, VULC_INV = 95, LAVA_BASE = -30, CHEFE_HP = 4;
-const VULC_ESTRELAS = ['Vencer o Magmassauro', 'Não usar checkpoint', 'Pegar 80% das moedas'];
-
-const vulc = {
-    dist: 0, trecho: 0, segs: [], ents: [], mares: [], moedas: [], inicio: [0, 0, 0],
-    vidas: VULC_VIDAS, inv: 0, ck: 0, usouCk: false, pegas: new Set(),
-    chefe: null, tiros: [], fim: false, venceu: false, novas: 0, relampago: 0
-};
-const vx = wx => wx - vulc.dist + dino.x;        // mundo -> tela
+const VULC_VIDAS = 3, LAVA_BASE = -30, CHEFE_HP = 4;
 
 /* ---------------- montagem do percurso ---------------- */
-function vulcMontar() {
-    const v = vulc;
-    v.segs = []; v.ents = []; v.mares = []; v.moedas = [];
-    let c = -400, S = VULC_TRECHOS[0].vel;
-    const seg = (q, h = 0, tipo = 'chao') => { v.segs.push({ a: c, b: c + q * S, h, tipo, y: 0, vy: 0, pisado: -1 }); c += q * S; };
-    // chão seguido de chão vira um trecho só (senão a emenda aparece como fresta)
-    const chao = q => { const u = ultimoChao(); if (u && u.b === c) { c += q * S; u.b = c; } else seg(q); };
-    const vao = q => { c += q * S; };
+function vulcMontar(k) {
+    const v = mu, { seg, chao, vao, ent, moeda, linha, arco } = k;
     const ponte = q => seg(q, 0, 'ponte'), pedra = (q, h) => seg(q, h, 'pedra');
-    const ent = (tipo, q, o) => v.ents.push({ tipo, x: c + q * S, ...o });
-    const moeda = (q, h) => v.moedas.push({ x: c + q * S, h, i: v.moedas.length });
-    const linha = (q, h, n = 4) => { for (let i = 0; i < n; i++) moeda(q + i * 6, h); };
-    const arco = (q, larg, alt) => { for (let i = 0; i < 5; i++) moeda(q + larg * i / 4, 45 + Math.sin(i / 4 * Math.PI) * alt); };
 
     /* peças: cada uma começa e termina em chão firme */
     const P = {
@@ -49,8 +22,8 @@ function vulcMontar() {
         ptero() { ent('ptero', 58); linha(48, 14, 4); chao(98); },
         bomba(n = 2) { for (let i = 0; i < n; i++) ent('bomba', 70 + i * 60); chao(82 + n * 60); },
         mare(alt) {
-            v.mares.push({ a: c + 58 * S, b: c + 78 * S, c: c + 208 * S, d: c + 232 * S, aviso: c + 4 * S });
-            const x0 = c;
+            const x0 = k.c, S = k.S;
+            v.mares.push({ a: x0 + 58 * S, b: x0 + 78 * S, c: x0 + 208 * S, d: x0 + 232 * S, aviso: x0 + 4 * S });
             [[46, 46], [105, 46], [164, 46]].forEach(([q, l], i) => {
                 const h = 56 + (alt ? (i % 2) * 34 : 0);
                 v.segs.push({ a: x0 + q * S, b: x0 + (q + l) * S, h, tipo: 'pedra', y: 0, vy: 0, pisado: -1 });
@@ -60,29 +33,23 @@ function vulcMontar() {
         }
     };
 
-    chao(90 + 400 / S);
+    chao(90 + 400 / k.S);
     P.rocha(); P.buraco(12); P.buraco(17); P.ptero(); P.ponte(2); P.rocha(2); P.degraus();
     P.geiser(); P.ponte(3); P.bomba(2); P.buraco(24); P.ptero(); P.ponte(4); chao(40);
-    v.inicio[1] = c; S = VULC_TRECHOS[1].vel;
+    k.trecho(1);
 
     chao(60);
     P.mare(false); P.geiser(2); P.degraus(); P.mare(true); P.ptero(); P.bomba(3); P.ponte(3);
     P.mare(true); P.rocha(2); P.buraco(26); P.geiser(1); P.ponte(4); chao(50);
-    v.inicio[2] = c;
-    chao(400);           // a arena do chefão se estende sozinha (ver vulcArena)
-    v.fimArena = c;
-}
-
-// (sem findLast: iPhones antigos não têm)
-function ultimoChao() {
-    for (let i = vulc.segs.length - 1; i >= 0; i--) if (vulc.segs[i].tipo === 'chao') return vulc.segs[i];
+    k.trecho(2);
+    chao(400);           // a arena do chefão se estende sozinha (ver mundoArena)
 }
 
 /* ---------------- lava e piso ---------------- */
 // altura da lava em relação ao chão: negativa = lá embaixo, nos buracos
 function lavaNivel() {
-    const d = vulc.dist;
-    for (const m of vulc.mares) {
+    const d = mu.dist;
+    for (const m of mu.mares) {
         if (d < m.a || d > m.d) continue;
         const t = d < m.b ? (d - m.a) / (m.b - m.a) : d > m.c ? (m.d - d) / (m.d - m.c) : 1;
         return LAVA_BASE + t * (28 - LAVA_BASE);
@@ -90,226 +57,70 @@ function lavaNivel() {
     return LAVA_BASE;
 }
 
-/* Piso sob o Dino. As plataformas só seguram por cima (dá para pular
-   através), com folga de 12px para perdoar quem chega raspando na beirada. */
-function vulcPiso(pesAntes) {
-    const ini = vulc.dist + 12, fim = vulc.dist + 36;
-    let melhor = Infinity;
-    for (const s of vulc.segs) {
-        if (s.b < ini || s.a > fim) continue;
-        const y = groundY - s.h + s.y;
-        if (pesAntes <= y + 12 && y < melhor) { melhor = y; vulc.sob = s; }
-    }
-    return melhor;
-}
-
-/* ---------------- começo / checkpoint ---------------- */
-function startVolcano() {
-    unlockAudio();
-    gameMode = 'volcano'; sessionMode = 'volcano';
-    vulc.ck = 0; vulc.venceu = false;
-    vulcReiniciar();
-    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-        DeviceOrientationEvent.requestPermission().catch(console.error);
-    }
-}
-
-function vulcReiniciar() {
-    const v = vulc;
-    if (v.venceu) { v.ck = 0; v.venceu = false; }
-    if (v.ck === 0) { v.usouCk = false; v.pegas = new Set(); }
-    else v.usouCk = true;
-
-    gameOver = false; gameStarted = true; gamePaused = false;
-    obstacles = []; coins = []; powerups = []; particles = []; ambient = []; floatingTexts = [];
-    activePowerups = { shield: 0, magnet: 0, slowmo: 0, dash: 0 };
-    score = 0; combo = 0; comboTimer = 0;
-    runCoins = 0; runMaxCombo = 0; runKills = 0;
-    shakeMag = 0; flash = 0; hitStop = 0; deathTimer = 0;
-    jumpBuffer = 0; coyote = 0; jumpHeld = false;
-
-    ajustarCamera();
-    snapTheme(6);
-    vulcMontar();
-    v.trecho = v.ck;
-    v.dist = v.inicio[v.ck];
-    v.vidas = VULC_VIDAS; v.inv = 0; v.fim = false; v.novas = 0;
-    v.chefe = null; v.tiros = []; v.sob = null;
-    if (v.trecho === 2) vulcChamarChefe();
-    gameSpeed = baseGameSpeed = VULC_TRECHOS[v.trecho].vel;
-
-    dino.x = dinoCasa(); dino.y = groundY - dino.h; dino.chao = groundY;
-    dino.vy = 0; dino.jumping = false; dino.doubleJumped = false; dino.dying = false; dino.impulso = false;
-    dino.ducking = false; dino.duck = 0; dino.rot = 0; dino.squash = 0; dino.trail = [];
-
-    showPlayUI();
-    document.getElementById('duckBtn').style.display = 'flex';
-    roarBtn.style.display = 'none';
-    if (soundEnabled) bgMusic.play().catch(() => {});
-    showPhaseText(v.trecho === 0 ? '🌋 ' + VULC_TRECHOS[0].nome : '🚩 ' + VULC_TRECHOS[v.trecho].nome);
-}
-
-/* ---------------- dano ---------------- */
-function vulcDano(porLava) {
-    const v = vulc;
-    if (v.fim || v.venceu) return;
-    if (v.inv <= 0) {
-        v.vidas--;
-        v.inv = VULC_INV;
-        combo = 0;
-        hitSound();
-        shakeMag = Math.max(shakeMag, 9); hitStop = 5; flash = Math.max(flash, 0.3);
-        createFloatingText(dino.x, dino.y - 18, '-1 ❤️', '#ff6b6b');
-        if (v.vidas <= 0) { endGame(); return; }
-    }
-    if (porLava) {
-        // a lava "cospe" o Dino para cima, com pulo duplo de volta para se salvar
-        dino.y = Math.min(dino.y, groundY - lavaNivel() - dino.h);
-        dino.vy = -16.5; dino.impulso = true; dino.jumping = true; dino.doubleJumped = false; coyote = 0;
-        createParticles(dino.x + 24, dino.y + dino.h, '#ff8a1f', { count: 16, speed: 5, life: 34, angle: -Math.PI / 2, round: true });
-    }
-}
-const bate = (b, x, y, w, h) => b.x < x + w && b.x + b.w > x && b.y < y + h && b.y + b.h > y;
-
-/* ---------------- passo de jogo ---------------- */
-function vulcTick() {
-    const v = vulc;
-    updateTheme(6);
-    if (gameOver && !v.venceu) { dino.update(); return; }
-
-    v.dist += gameSpeed;
-    worldX += gameSpeed;
-    updateScenery();
-    updateAmbient();
-    if (v.trecho === 2) vulcArena();
-    vulcSegmentos();
-    dino.update();
-    if (v.inv > 0) v.inv--;
-    if (v.relampago > 0) v.relampago--;
-    else if (Math.random() < 0.004) v.relampago = 16;
-    if (gameOver) return;
-
-    // novo trecho = checkpoint e um coração de volta
-    if (v.trecho < 2 && v.dist >= v.inicio[v.trecho + 1]) {
-        v.trecho++; v.ck = v.trecho;
-        baseGameSpeed = VULC_TRECHOS[v.trecho].vel; gameSpeed = baseGameSpeed;
-        v.vidas = Math.min(VULC_VIDAS, v.vidas + 1);
-        showPhaseText('🚩 ' + VULC_TRECHOS[v.trecho].nome);
-        toast('🚩 Checkpoint!  +1 ❤️');
-        if (v.trecho === 2) vulcChamarChefe();
-    }
-
-    v.mares.forEach(m => {
-        if (!m.avisou && v.dist > m.aviso && v.dist < m.c) {
-            m.avisou = true;
-            createFloatingText(dino.x, groundY - 190, '⚠️ A LAVA VAI SUBIR!', '#ffcf5a');
-            rumbleSound(); shakeMag = Math.max(shakeMag, 5);
+/* ---------------- perigos ---------------- */
+ENTES.rocha = {
+    caixa: e => [vx(e.x) + 13, groundY - 32, 26, 32],
+    desenhar(e, x) { ctx.drawImage(propTex('lavarock', 6), x - 1, groundY - 43, 54, 45); }
+};
+ENTES.geiser = {
+    caixa(e, falta) {
+        e.h = clamp((gameSpeed * 48 - falta) / (gameSpeed * 16), 0, 1) * 78;
+        if (e.h <= 8) return null;
+        if (!e.som) { e.som = true; noise({ dur: 0.7, vol: 0.13, filter: 900, filterEnd: 2600 }); }
+        if (animFrame % 3 === 0) createParticles(vx(e.x) + 25, groundY - e.h, '#ffb347', { count: 1, speed: 2.5, angle: -Math.PI / 2, life: 26, round: true });
+        return [vx(e.x) + 16, groundY - e.h, 18, e.h];
+    },
+    desenhar(e, x) {
+        const cx = x + 25, h = e.h || 0;
+        if (h > 4) {
+            const g = ctx.createLinearGradient(0, groundY - h, 0, groundY);
+            g.addColorStop(0, 'rgba(255,240,170,0.95)'); g.addColorStop(0.4, '#ffa12e'); g.addColorStop(1, '#e0400c');
+            ctx.fillStyle = 'rgba(255,120,30,0.25)'; ctx.beginPath(); ctx.ellipse(cx, groundY - h / 2, 24, h * 0.62, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - 9, groundY);
+            for (let i = 1; i <= 5; i++) ctx.lineTo(cx - 8 - Math.sin(animFrame * 0.5 + i * 2) * 3, groundY - h * i / 5);
+            ctx.quadraticCurveTo(cx, groundY - h - 16, cx + 8, groundY - h);
+            for (let i = 5; i > 0; i--) ctx.lineTo(cx + 8 + Math.sin(animFrame * 0.5 + i * 2.4) * 3, groundY - h * i / 5);
+            ctx.lineTo(cx + 9, groundY); ctx.fill();
         }
-    });
-    if (dino.y + dino.h > groundY - lavaNivel() + 4) vulcDano(true);
-
-    const b = dino.hitbox();
-    vulcEntidades(b);
-    vulcMoedas(b);
-    if (v.chefe) vulcChefeTick(b);
-    updateCombo();
-    score += 0.1;
-    checarDesafio();
-}
-
-function vulcSegmentos() {
-    const v = vulc, s = v.sob;
-    // ponte: racha ao ser pisada e desaba ~meio segundo depois
-    if (s && s.tipo === 'ponte' && s.pisado < 0 && !dino.jumping && v.dist + 36 > s.a && v.dist + 12 < s.b) { s.pisado = 0; noise({ dur: 0.25, vol: 0.12, filter: 500 }); }
-    v.segs.forEach(q => {
-        if (q.pisado < 0) return;
-        q.pisado++;
-        if (q.pisado === 26) { createDust(vx((q.a + q.b) / 2), groundY + 10, 1.2); noise({ dur: 0.4, vol: 0.16, filter: 260 }); }
-        if (q.pisado > 26) { q.vy += 0.5; q.y += q.vy; }
-    });
-    v.segs = v.segs.filter(q => vx(q.b) > -120 && q.y < VH);
-}
-
-function vulcEntidades(b) {
-    const v = vulc;
-    v.ents.forEach(e => {
-        const falta = e.x - v.dist;                  // px até alinhar com o Dino
-        if (falta > VW + 700) return;
-        let cx = null;                               // caixa de colisão na tela
-        if (e.tipo === 'rocha') cx = [vx(e.x) + 13, groundY - 32, 26, 32];
-        else if (e.tipo === 'geiser') {
-            e.h = clamp((gameSpeed * 48 - falta) / (gameSpeed * 16), 0, 1) * 78;
-            if (e.h > 8) {
-                cx = [vx(e.x) + 16, groundY - e.h, 18, e.h];
-                if (!e.som) { e.som = true; noise({ dur: 0.7, vol: 0.13, filter: 900, filterEnd: 2600 }); }
-                if (animFrame % 3 === 0) createParticles(vx(e.x) + 25, groundY - e.h, '#ffb347', { count: 1, speed: 2.5, angle: -Math.PI / 2, life: 26, round: true });
-            }
-        } else if (e.tipo === 'ptero') {
-            // vem mais rápido que o chão, mas cruza o Dino exatamente em e.x
-            e.sx = vx(e.x) + falta * 0.45;
-            e.sy = groundY - 66 + Math.sin(animFrame * 0.09) * 2;
-            cx = [e.sx + 6, e.sy, 38, 22];
-        } else if (e.tipo === 'bomba') {
-            const t = clamp(1 - (falta - gameSpeed * 34) / (gameSpeed * 46), 0, 1);     // cai com ~34q de folga para pular
-            e.t = t;
-            if (t >= 1 && !e.caiu) {
-                e.caiu = true; shakeMag = Math.max(shakeMag, 6); killSound();
-                createParticles(vx(e.x) + 26, groundY - 10, '#ff8a1f', { count: 14, speed: 5, life: 30 });
-            }
-            if (e.caiu) cx = [vx(e.x) + 14, groundY - 27, 24, 27];
+        ctx.fillStyle = '#2a1d20'; ctx.beginPath(); ctx.moveTo(cx - 24, groundY + 3); ctx.quadraticCurveTo(cx - 13, groundY - 10, cx - 9, groundY - 9); ctx.lineTo(cx + 9, groundY - 9); ctx.quadraticCurveTo(cx + 13, groundY - 10, cx + 24, groundY + 3); ctx.fill();
+        ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.ellipse(cx, groundY - 9, 9, 2.4 + Math.sin(animFrame * 0.3), 0, 0, 7); ctx.fill();
+    }
+};
+ENTES.bomba = {
+    caixa(e, falta) {
+        const t = e.t = clamp(1 - (falta - gameSpeed * 34) / (gameSpeed * 46), 0, 1);     // cai com ~34q de folga para pular
+        if (t >= 1 && !e.caiu) {
+            e.caiu = true; shakeMag = Math.max(shakeMag, 6); killSound();
+            createParticles(vx(e.x) + 26, groundY - 10, '#ff8a1f', { count: 14, speed: 5, life: 30 });
         }
-        if (cx && bate(b, cx[0], cx[1], cx[2], cx[3])) { if (v.inv <= 0) { e.bateu = true; vulcDano(false); } }
-        else if (!e.passou && falta < -40) {
-            e.passou = true;
-            if (!e.bateu) { score += 10 * (1 + Math.min(combo, 20) * 0.05); addCombo(); }
-        }
-    });
-    v.ents = v.ents.filter(e => vx(e.x) > -90);
-}
-
-function vulcMoedas(b) {
-    vulc.moedas.forEach(m => {
-        if (vulc.pegas.has(m.i)) return;
-        const x = vx(m.x) + 14, y = groundY - m.h - 10;
-        if (x > VW + 40 || x < -40 || !bate(b, x - 3, y - 3, 26, 26)) return;
-        vulc.pegas.add(m.i);
-        ganharMoedas(COIN_RUN); runCoins += COIN_RUN; score += 5; coinSound(); addCombo();
-        createParticles(x + 10, y + 10, '#FFD700', { count: 7, speed: 2.6, life: 22, size: 2.5 });
-    });
-}
+        return e.caiu ? [vx(e.x) + 14, groundY - 27, 24, 27] : null;
+    },
+    desenhar(e, x) {
+        const cx = x + 26, t = e.t || 0;
+        if (t > 0 && t < 1) {                                    // alvo no chão + meteoro caindo
+            ctx.strokeStyle = `rgba(255,210,90,${0.5 + 0.4 * Math.sin(animFrame * 0.5)})`; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.ellipse(cx, groundY + 2, 26 - t * 8, 6, 0, 0, 7); ctx.stroke();
+            const k = 1 - t, mx = cx + k * 150, my = groundY - 14 - k * groundY;
+            const g = ctx.createLinearGradient(mx, my, mx + 40, my - 90); g.addColorStop(0, 'rgba(255,170,50,0.9)'); g.addColorStop(1, 'rgba(255,60,0,0)');
+            ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(mx - 13, my); ctx.lineTo(mx + 34, my - 92); ctx.lineTo(mx + 13, my + 3); ctx.fill();
+            ctx.fillStyle = '#3a2220'; ctx.beginPath(); ctx.arc(mx, my, 14, 0, 7); ctx.fill();
+            ctx.strokeStyle = '#ffab3d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mx - 9, my - 4); ctx.lineTo(mx, my + 1); ctx.lineTo(mx + 3, my + 10); ctx.stroke();
+        } else if (e.caiu) ctx.drawImage(propTex('lavarock', 6), x + 3, groundY - 35, 46, 38);
+    }
+};
 
 /* ---------------- MAGMASSAURO ---------------- */
 function vulcChamarChefe() {
-    vulc.chefe = { hp: CHEFE_HP, est: 'entra', t: 0, fila: [], y: 1, boca: 0, hit: 0, ataque: null, rodada: 0, ensinou: {} };
-    vulc.tiros = [];
+    mu.chefe = { hp: CHEFE_HP, est: 'entra', t: 0, fila: [], y: 1, boca: 0, hit: 0, ataque: null, rodada: 0, ensinou: {} };
+    mu.tiros = [];
 }
 function chefeX() { return Math.min(VW - 62, dino.x + 440); }
-function chefeBoca() { return { x: chefeX() - 50, y: groundY - 128 + vulc.chefe.boca * 22 }; }
-
-function vulcArena() {
-    const v = vulc;
-    // chão sem fim enquanto a luta durar
-    if (v.fimArena < v.dist + VW * 2) {
-        const u = ultimoChao();
-        v.fimArena += VW * 3 + 600; u.b = v.fimArena;
-    }
-}
-// abre um buraco na arena logo depois da borda da tela
-function vulcRachar(q) {
-    const v = vulc, a = v.dist + Math.max(VW - dino.x, gameSpeed * 50) + 20, b = a + q * gameSpeed, novos = [];
-    v.segs.forEach(s => {
-        if (s.b <= a || s.a >= b) { novos.push(s); return; }
-        if (s.a < a) novos.push({ ...s, b: a });
-        if (s.b > b) novos.push({ ...s, a: b });
-    });
-    v.segs = novos;
-    return a;
-}
+function chefeBoca() { return { x: chefeX() - 50, y: groundY - 128 + mu.chefe.boca * 22 }; }
 
 function chefeMuda(c, est) { c.est = est; c.t = 0; }
 
 function vulcChefeTick(b) {
-    const v = vulc, c = v.chefe, raiva = CHEFE_HP - c.hp;
+    const v = mu, c = v.chefe, raiva = CHEFE_HP - c.hp;
     c.t++;
     if (c.hit > 0) c.hit--;
     const meta = c.est === 'aviso' ? (c.ataque === 'alto' ? -0.5 : 1) : 0;
@@ -338,7 +149,7 @@ function vulcChefeTick(b) {
         if (c.t > 38 - raiva * 3) {
             const m = chefeBoca(), vel = 6.4 + raiva * 0.35;
             const bola = (alto, atraso) => v.tiros.push({ tipo: 'fogo', alto, atraso, x: m.x, y: m.y, vel, t: 0 });
-            if (c.ataque === 'racha') { v.racha = vulcRachar(18 + raiva * 2); shakeMag = 10; rumbleSound(); }
+            if (c.ataque === 'racha') { v.racha = mundoRachar(18 + raiva * 2); shakeMag = 10; rumbleSound(); }
             else {
                 bola(c.ataque === 'alto', 0);
                 if (c.ataque === 'duplo') bola(false, 46);
@@ -357,7 +168,7 @@ function vulcChefeTick(b) {
         c.y += 0.006;
         if (c.t % 7 === 0) createParticles(chefeX() + rand(-40, 40), groundY - rand(20, 150), c.t % 2 ? '#ffb300' : '#ff5a1f', { count: 12, speed: 6, life: 40 });
         if (c.t % 14 === 0) { shakeMag = Math.max(shakeMag, 7); boomSound(); }
-        if (c.t === 100) vulcVencer();
+        if (c.t === 100) mundoVencer(mu.vidas * 100);
     }
 
     v.tiros.forEach(t => {
@@ -368,7 +179,7 @@ function vulcChefeTick(b) {
             const alvo = t.alto ? groundY - 58 : groundY - 13;
             t.y += (alvo - t.y) * 0.2;
             if (animFrame % 2 === 0) createParticles(t.x + 8, t.y, Math.random() < 0.5 ? '#ff8c00' : '#ffd24a', { count: 1, speed: 1, life: 16, grav: -0.03, round: true, lift: 0 });
-            if (bate(b, t.x - 9, t.y - 9, 18, 18) && v.inv <= 0) { t.fim = true; vulcDano(false); }
+            if (bate(b, t.x - 9, t.y - 9, 18, 18) && v.inv <= 0) { t.fim = true; mundoDano(false); }
             if (t.x < dino.x - 30 && !t.fim) { t.fim = true; score += 15; addCombo(); }
         } else if (t.tipo === 'gelo') {
             t.x -= 4.6; t.y = groundY - 118 + Math.sin(t.t * 0.08) * 8;
@@ -398,52 +209,6 @@ function chefeRodada(c) {
     if (c.rodada === c.hp) c.fila.sort(() => Math.random() - 0.5);
     c.rodada = c.hp;
     chefeMuda(c, 'pausa');
-}
-
-/* ---------------- vitória, estrelas e telas ---------------- */
-function vulcEstrelas() { return Number(localStorage.getItem(K('vulcao_estrelas'))) || 0; }   // 3 bits, um por meta
-
-function vulcVencer() {
-    const v = vulc;
-    v.venceu = true;
-    score += 300 + v.vidas * 100;
-    const ganhou = 1 | (v.usouCk ? 0 : 2) | (v.pegas.size >= v.moedas.length * 0.8 ? 4 : 0);
-    v.novas = ganhou;
-    localStorage.setItem(K('vulcao_estrelas'), vulcEstrelas() | ganhou);
-    unlockAchievement('vulcao');
-    phaseSound();
-    showPhaseText('🌋 VULCÃO VENCIDO!');
-    gameOver = true;
-    deathTimer = 130;
-    finishScoreboard();
-}
-
-function vulcTelaFinal() {
-    const v = vulc, el = document.getElementById('goStars');
-    document.getElementById('goTitle').textContent = v.venceu ? 'Vulcão vencido!' : 'Quase lá!';
-    document.getElementById('restartBtn').textContent = v.venceu ? 'Jogar de novo' : v.ck > 0 ? '🚩 Do checkpoint' : 'Tentar de novo';
-    el.hidden = !v.venceu;
-    el.innerHTML = VULC_ESTRELAS.map((t, i) => `<div class="${v.novas >> i & 1 ? '' : 'off'}">⭐ ${t}${i === 2 ? ` (${v.pegas.size}/${v.moedas.length})` : ''}</div>`).join('');
-}
-
-function renderVulcCard() {
-    const e = vulcEstrelas();
-    document.getElementById('volcStars').innerHTML = [0, 1, 2].map(i => `<span class="${e >> i & 1 ? '' : 'off'}">⭐</span>`).join('');
-    document.getElementById('volcInfo').textContent = !e ? 'Fase nova: 3 trechos e um chefão'
-        : e === 7 ? '3 estrelas! Tudo conquistado' : 'Falta: ' + VULC_ESTRELAS.filter((_, i) => !(e >> i & 1)).join(' · ');
-    // devolve os textos da tela final aos outros modos
-    document.getElementById('goTitle').textContent = 'Fim de jogo';
-    document.getElementById('restartBtn').textContent = 'Jogar de novo';
-    document.getElementById('goStars').hidden = true;
-}
-
-function drawVulcBar() {
-    const v = vulc;
-    const fim = v.inicio[2], p = v.trecho === 2 ? 100 : Math.floor(v.dist / fim * 100);
-    const html = `<span class="active-powerup">${'❤️'.repeat(Math.max(0, v.vidas))}${'🖤'.repeat(VULC_VIDAS - Math.max(0, v.vidas))}</span>` +
-        `<span class="active-powerup">${v.trecho === 2 ? '🦖 chefão' : '🌋 ' + p + '%'}</span>`;
-    const bar = document.getElementById('powerupBar');
-    if (vulc.html !== html || bar.dataset.v !== 'v') { vulc.html = html; bar.dataset.v = 'v'; bar.innerHTML = html; }
 }
 
 /* =========================================================================
@@ -480,12 +245,12 @@ function coneTex() {
 function desenharCone() {
     const h = clamp(groundY * 0.52, 170, 380), w = h * 1.6, cx = VW * 0.62, topo = groundY - h;
     const pulso = 0.75 + 0.25 * Math.sin(animFrame * 0.05);
-    if (vulc.relampago > 0) {
-        const a = vulc.relampago / 16, r = h * 0.8;
+    if (mu.relampago > 0) {
+        const a = mu.relampago / 16, r = h * 0.8;
         const g = ctx.createRadialGradient(cx, topo - 50, 5, cx, topo - 50, r);
         g.addColorStop(0, `rgba(210,190,255,${0.5 * a})`); g.addColorStop(1, 'rgba(210,190,255,0)');
         ctx.fillStyle = g; ctx.fillRect(cx - r, topo - 50 - r, r * 2, r * 2);
-        if (vulc.relampago > 9) {                                   // raio dentro da fumaça
+        if (mu.relampago > 9) {                                   // raio dentro da fumaça
             ctx.strokeStyle = '#efe6ff'; ctx.lineWidth = 1.8;
             let x = cx + 34, y = topo - 130; ctx.beginPath(); ctx.moveTo(x, y);
             for (let i = 0; i < 6; i++) { x += (hash(i * 3 + Math.floor(animFrame / 60)) - 0.5) * 34; y += 20; ctx.lineTo(x, y); }
@@ -537,111 +302,8 @@ function desenharLava(y, fundo) {
     ctx.fillStyle = b; ctx.fillRect(-10, y - 80, VW + 20, 80);
 }
 
-function desenharSegmentos() {
-    vulc.segs.forEach(s => {
-        const x0 = vx(s.a), x1 = vx(s.b);
-        if (x1 < -20 || x0 > VW + 20) return;
-        const treme = s.pisado >= 0 && s.pisado < 27 ? Math.sin(animFrame * 1.7) * 1.8 : 0;
-        const y = groundY - s.h + s.y + treme, esp = s.tipo === 'chao' ? VH - y + 10 : s.tipo === 'ponte' ? 20 : 24;
-        const a = Math.max(x0, -24), b = Math.min(x1, VW + 24);
-        ctx.save();
-        // borda de baixo/lados irregular: recorta a textura do chão
-        ctx.beginPath(); ctx.moveTo(a, y - 14); ctx.lineTo(b, y - 14); ctx.lineTo(b, y + 4);
-        if (s.tipo === 'chao') { for (let i = 1; i < 6; i++) ctx.lineTo(b - (b === x1 ? 3 + hash(i + s.b) * 9 : 0), y + i * esp / 5); for (let i = 5; i > 0; i--) ctx.lineTo(a + (a === x0 ? 3 + hash(i + s.a) * 9 : 0), y + i * esp / 5); }
-        else {
-            const n = 7, L = x1 - x0;
-            ctx.beginPath(); ctx.moveTo(x0, y - 14); ctx.lineTo(x1, y - 14); ctx.lineTo(x1, y + 5);
-            for (let i = n - 1; i > 0; i--) ctx.lineTo(x0 + L * i / n, y + esp * (0.6 + hash(i + s.a) * 0.6) * Math.sin(i / n * Math.PI) + 5);
-            ctx.lineTo(x0, y + 5);
-        }
-        ctx.closePath(); ctx.clip();
-        desenharChao(6, s.tipo === 'chao' ? a : x0, s.tipo === 'chao' ? b : x1, y, s.tipo === 'chao' ? worldX + a : s.a, esp + 6);
-        if (s.tipo !== 'chao') { const g = ctx.createLinearGradient(0, y, 0, y + esp); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(255,90,20,0.35)'); ctx.fillStyle = g; ctx.fillRect(x0, y, x1 - x0, esp + 8); }
-        if (s.tipo === 'pedra') {                          // plataforma clara: tem que saltar do fundo
-            ctx.fillStyle = 'rgba(255,214,170,0.1)'; ctx.fillRect(x0, y, x1 - x0, esp + 8);
-            ctx.fillStyle = '#e9c39a'; ctx.fillRect(x0, y, x1 - x0, 5);
-        }
-        // beiradas incandescentes
-        ctx.strokeStyle = 'rgba(255,120,30,0.55)'; ctx.lineWidth = 5;
-        if (s.tipo === 'chao') { ctx.beginPath(); if (a === x0) { ctx.moveTo(x0 + 3, y + 14); ctx.lineTo(x0 + 6, VH); } if (b === x1) { ctx.moveTo(x1 - 3, y + 14); ctx.lineTo(x1 - 6, VH); } ctx.stroke(); }
-        ctx.restore();
-        ctx.fillStyle = 'rgba(255,190,130,0.55)'; ctx.fillRect(a, y - 0.5, b - a, 1.8);
-        if (s.tipo === 'ponte') {
-            // rachaduras: quanto mais perto de cair, mais acesas
-            const f = s.pisado < 0 ? 0.45 : 1, n = Math.max(2, Math.round((x1 - x0) / 34));
-            ctx.strokeStyle = `rgba(255,${s.pisado < 0 ? 130 : 210},60,${f})`; ctx.lineWidth = s.pisado < 0 ? 1.5 : 2.6;
-            ctx.beginPath();
-            for (let i = 1; i <= n; i++) { const x = x0 + (x1 - x0) * i / (n + 1); ctx.moveTo(x, y); ctx.lineTo(x + 5, y + 6); ctx.lineTo(x - 3, y + 11); ctx.lineTo(x + 2, y + 17); }
-            ctx.stroke();
-        }
-    });
-}
-
-function desenharPtero(x, y, q) {
-    const a = Math.sin(q * 0.28);
-    ctx.save(); ctx.translate(x + 25, y + 11);
-    const asa = (sombra) => {
-        ctx.fillStyle = sombra ? '#4a2a2c' : '#a4574a';
-        ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(2, -20 * a - 6, 24, -26 * a - 2); ctx.quadraticCurveTo(17, -9 * a, 15, 2); ctx.quadraticCurveTo(8, -3 * a, 8, 4); ctx.closePath(); ctx.fill();
-        if (!sombra) { ctx.strokeStyle = 'rgba(60,20,20,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(17, -17 * a); ctx.moveTo(0, 1); ctx.lineTo(12, -6 * a); ctx.stroke(); }
-    };
-    ctx.save(); ctx.translate(-2, -2); asa(true); ctx.restore();
-    const g = ctx.createLinearGradient(0, -7, 0, 8); g.addColorStop(0, '#d98a5e'); g.addColorStop(1, '#6e3430');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.moveTo(20, 1); ctx.quadraticCurveTo(4, -9, -10, -5); ctx.quadraticCurveTo(-16, 5, -4, 7); ctx.quadraticCurveTo(8, 8, 20, 1); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-6, -5); ctx.lineTo(8, -13); ctx.lineTo(-11, -8); ctx.lineTo(-30, 1); ctx.lineTo(-11, 3); ctx.closePath(); ctx.fill();   // crista, cabeça e bico
-    ctx.strokeStyle = '#3b1a18'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-29, 1); ctx.lineTo(-13, -1.5); ctx.stroke();
-    ctx.fillStyle = '#ffe14d'; ctx.beginPath(); ctx.arc(-11, -4, 1.9, 0, 7); ctx.fill();
-    ctx.fillStyle = '#200'; ctx.beginPath(); ctx.arc(-11.6, -4, 0.9, 0, 7); ctx.fill();
-    asa(false);
-    ctx.restore();
-}
-
-function desenharEntidades() {
-    vulc.ents.forEach(e => {
-        const x = vx(e.x);
-        if (e.tipo === 'ptero') { if (e.sx < VW + 60) desenharPtero(e.sx, e.sy, animFrame); return; }
-        if (x > VW + 60) return;
-        if (e.tipo === 'rocha') ctx.drawImage(propTex('lavarock', 6), x - 1, groundY - 43, 54, 45);
-        else if (e.tipo === 'geiser') {
-            const cx = x + 25, h = e.h || 0;
-            if (h > 4) {
-                const g = ctx.createLinearGradient(0, groundY - h, 0, groundY);
-                g.addColorStop(0, 'rgba(255,240,170,0.95)'); g.addColorStop(0.4, '#ffa12e'); g.addColorStop(1, '#e0400c');
-                ctx.fillStyle = 'rgba(255,120,30,0.25)'; ctx.beginPath(); ctx.ellipse(cx, groundY - h / 2, 24, h * 0.62, 0, 0, 7); ctx.fill();
-                ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - 9, groundY);
-                for (let i = 1; i <= 5; i++) ctx.lineTo(cx - 8 - Math.sin(animFrame * 0.5 + i * 2) * 3, groundY - h * i / 5);
-                ctx.quadraticCurveTo(cx, groundY - h - 16, cx + 8, groundY - h);
-                for (let i = 5; i > 0; i--) ctx.lineTo(cx + 8 + Math.sin(animFrame * 0.5 + i * 2.4) * 3, groundY - h * i / 5);
-                ctx.lineTo(cx + 9, groundY); ctx.fill();
-            }
-            ctx.fillStyle = '#2a1d20'; ctx.beginPath(); ctx.moveTo(cx - 24, groundY + 3); ctx.quadraticCurveTo(cx - 13, groundY - 10, cx - 9, groundY - 9); ctx.lineTo(cx + 9, groundY - 9); ctx.quadraticCurveTo(cx + 13, groundY - 10, cx + 24, groundY + 3); ctx.fill();
-            ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.ellipse(cx, groundY - 9, 9, 2.4 + Math.sin(animFrame * 0.3), 0, 0, 7); ctx.fill();
-        } else if (e.tipo === 'bomba') {
-            const cx = x + 26, t = e.t || 0;
-            if (t > 0 && t < 1) {                                    // alvo no chão + meteoro caindo
-                ctx.strokeStyle = `rgba(255,210,90,${0.5 + 0.4 * Math.sin(animFrame * 0.5)})`; ctx.lineWidth = 2.5;
-                ctx.beginPath(); ctx.ellipse(cx, groundY + 2, 26 - t * 8, 6, 0, 0, 7); ctx.stroke();
-                const k = 1 - t, mx = cx + k * 150, my = groundY - 14 - k * groundY;
-                const g = ctx.createLinearGradient(mx, my, mx + 40, my - 90); g.addColorStop(0, 'rgba(255,170,50,0.9)'); g.addColorStop(1, 'rgba(255,60,0,0)');
-                ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(mx - 13, my); ctx.lineTo(mx + 34, my - 92); ctx.lineTo(mx + 13, my + 3); ctx.fill();
-                ctx.fillStyle = '#3a2220'; ctx.beginPath(); ctx.arc(mx, my, 14, 0, 7); ctx.fill();
-                ctx.strokeStyle = '#ffab3d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mx - 9, my - 4); ctx.lineTo(mx, my + 1); ctx.lineTo(mx + 3, my + 10); ctx.stroke();
-            } else if (e.caiu) ctx.drawImage(propTex('lavarock', 6), x + 3, groundY - 35, 46, 38);
-        }
-    });
-}
-
-function desenharMoedasVulc() {
-    // empresta o desenho das moedas da corrida
-    coins = vulc.moedas.filter(m => !vulc.pegas.has(m.i) && vx(m.x) > -60 && vx(m.x) < VW + 40)
-        .map(m => ({ x: vx(m.x) + 14, y: groundY - m.h - 10, w: 20, h: 20, spin: animFrame * 0.1 + m.i * 0.5 }));
-    drawCoins();
-    coins = [];
-}
-
 function desenharChefe() {
-    const c = vulc.chefe;
+    const c = mu.chefe;
     if (!c) return;
     const gelo = c.est === 'congelado', q = gelo ? 0 : animFrame;
     const x = chefeX() + (c.hit > 0 ? Math.sin(animFrame * 2) * 5 : 0), y = groundY + c.y * 230 + Math.sin(q * 0.045) * 3;
@@ -710,7 +372,7 @@ function desenharChefe() {
 }
 
 function desenharTiros() {
-    vulc.tiros.forEach(t => {
+    mu.tiros.forEach(t => {
         if (t.atraso > 0) return;
         if (t.tipo === 'fogo') {
             const g = ctx.createRadialGradient(t.x, t.y, 2, t.x, t.y, 24);
@@ -740,15 +402,60 @@ function vulcRender() {
     ctx.fillStyle = '#2a0d0c'; ctx.fillRect(-20, groundY, VW + 40, VH - groundY + 20);     // parede do fundo dos buracos
     desenharLava(groundY + 30, true);          // o rio do fundo, visto pelos buracos
     // os enfeites ficam só onde há chão embaixo
-    nearLayer.forEach(p => { if (vulc.segs.some(s => s.tipo === 'chao' && vx(s.a) + 24 < p.x && vx(s.b) - 24 > p.x)) drawProp(p); });
+    nearLayer.forEach(p => { if (mu.segs.some(s => s.tipo === 'chao' && vx(s.a) + 24 < p.x && vx(s.b) - 24 > p.x)) drawProp(p); });
     desenharSegmentos();
-    desenharMoedasVulc();
+    desenharMoedasMundo();
     desenharEntidades();
     if (nivel > LAVA_BASE) { ctx.globalAlpha = mare ? 0.96 : 1; desenharLava(lavaY, false); ctx.globalAlpha = 1; }
     desenharTiros();
     drawAmbient();
     drawParticles();
     // piscando = invencível
-    if (vulc.inv <= 0 || gameOver || animFrame % 8 < 5) dino.draw();
+    if (mu.inv <= 0 || gameOver || animFrame % 8 < 5) dino.draw();
     if (!mare) drawFrente();
 }
+
+MUNDOS.vulcao = {
+    id: 'vulcao', nome: 'Mundo do Vulcão', icone: '🌋', chamada: '3 trechos e um chefão de magma',
+    vitoria: 'Vulcão vencido!', fase: 6, respingo: '#ff8a1f',
+    trechos: [
+        { nome: 'Chão que Racha', vel: 5.0 },
+        { nome: 'Maré de Lava',   vel: 5.4 },
+        { nome: 'Magmassauro',    vel: 5.4 }
+    ],
+    estrelas: ['Vencer o Magmassauro', 'Não usar checkpoint', 'Pegar 80% das moedas'],
+    recordeKey: 'recorde_vulcao', estrelasKey: 'vulcao_estrelas',
+    montar: vulcMontar,
+    comecar() { mu.vidas = VULC_VIDAS; if (mu.trecho === 2) vulcChamarChefe(); },
+    checkpoint() {
+        mu.vidas = Math.min(VULC_VIDAS, mu.vidas + 1);
+        toast('🚩 Checkpoint!  +1 ❤️');
+        if (mu.trecho === 2) vulcChamarChefe();
+    },
+    ferir() {
+        mu.vidas--;
+        createFloatingText(dino.x, dino.y - 18, '-1 ❤️', '#ff6b6b');
+        if (mu.vidas <= 0) endGame();
+    },
+    nivel: lavaNivel,
+    sempre() {
+        if (mu.relampago > 0) mu.relampago--;
+        else if (Math.random() < 0.004) mu.relampago = 16;
+    },
+    antes() {
+        mu.mares.forEach(m => {
+            if (!m.avisou && mu.dist > m.aviso && mu.dist < m.c) {
+                m.avisou = true;
+                createFloatingText(dino.x, groundY - 190, '⚠️ A LAVA VAI SUBIR!', '#ffcf5a');
+                rumbleSound(); shakeMag = Math.max(shakeMag, 5);
+            }
+        });
+    },
+    depois(b) { if (mu.chefe) vulcChefeTick(b); },
+    barra(p) {
+        const v = Math.max(0, mu.vidas);
+        return `<span class="active-powerup">${'❤️'.repeat(v)}${'🖤'.repeat(VULC_VIDAS - v)}</span>` +
+            `<span class="active-powerup">${mu.trecho === 2 ? '🦖 chefão' : '🌋 ' + p + '%'}</span>`;
+    },
+    desenhar: vulcRender
+};

@@ -136,9 +136,26 @@ Conferido com bots: com tempo perfeito a fase é vencível sem dano em 4 tamanho
 atraso de reação sorteado (até 0,33s) o bot sempre termina, com 0 a 7 mortes. Falta o teste
 que importa, que é ver uma criança jogando.
 
+## 🦖 Vale dos Dinossauros
+
+Um T-Rex corre atrás do Dino o tempo todo. Não há corações: **cada tropeço o deixa mais perto**, e correr limpo abre vantagem de novo.
+
+1. **Mata Fechada**: troncos, filhotes em bando, triceratopes e galhos baixos
+2. **Rio dos Gigantes**: atravessar pulando nas costas dos pescoçudos
+3. **Fuga do T-Rex**: pule a mordida baixa, agache da alta e puxe o cipó para derrubar pedras nele. Depois de três pedradas, corra para a ponte
+
+Tem checkpoint entre os trechos e 3 estrelas, como o Vulcão.
+
+Conferido com bots: com tempo perfeito é vencível sem dano em 4 tamanhos de tela. Com atraso de
+reação sorteado até ~0,27s ele termina (0 a 1 morte); até ~0,37s, não venceu a fuga no tempo do teste.
+
+### Criar outro mundo
+
+O motor comum (percurso, checkpoint, moedas, estrelas, cartão no menu) está em `js/mundos.js`, com o contrato no topo do arquivo. Um mundo novo é um arquivo que se registra em `MUNDOS`, mais um tema em `js/temas.js`. Inclua o arquivo no `index.html` **e** na lista `CODE` do `sw.js`, senão ele não funciona offline.
+
 ## 🎨 Visual pintado
 
-* **Câmera aproximada** na corrida e no Vulcão: em pé, o Dino fica ~34% maior num celular
+* **Câmera aproximada** na corrida e no Vulcão (no Vale ela abre, para caber o T-Rex): em pé, o Dino fica ~34% maior num celular
   de 390px, e a tela mostra sempre ~290px de mundo.
 * **Montanhas, nuvens, chão e árvores com textura**, pintados pixel a pixel uma única vez
   (`js/texturas.js`) e depois só carimbados. Nenhuma imagem é baixada.

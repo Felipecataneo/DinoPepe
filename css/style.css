@@ -679,21 +679,25 @@ body.cinematic #duckBtn { opacity: 0; pointer-events: none; }
 
 .perk { font-size: 10px; color: var(--acc); margin-top: 4px; }
 
-/* cartão do mundo do Vulcão no menu + estrelas do fim de fase */
-#startVolcBtn {
+#mundos { display: grid; gap: 9px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); margin-top: 14px; }
+/* cartões dos mundos no menu + estrelas do fim de fase */
+.mundo {
     display: flex; align-items: center; gap: 12px;
-    width: 100%; margin-top: 14px; padding: 11px 14px;
+    width: 100%; padding: 11px 14px;
     border: 1px solid rgba(255,138,60,.55); border-radius: 16px;
     background: linear-gradient(120deg, #2a1218, #7c2a1c 60%, #d9561c);
     box-shadow: 0 4px 22px rgba(255,90,20,.28);
     color: #fff; text-align: left; font-family: inherit; cursor: pointer;
 }
-#startVolcBtn:active { transform: translateY(2px); }
-#startVolcBtn .vi { font-size: 26px; }
-#startVolcBtn .vt { flex: 1; min-width: 0; }
-#startVolcBtn b { display: block; font-size: 14px; font-weight: 800; letter-spacing: .4px; }
-#startVolcBtn small { display: block; margin-top: 2px; font-size: 11px; color: rgba(255,255,255,.82); }
-#startVolcBtn .vs { font-size: 15px; white-space: nowrap; }
+.mundo:active { transform: translateY(2px); }
+.mundo .vi { font-size: 26px; }
+.mundo .vt { flex: 1; min-width: 0; }
+.mundo b { display: block; font-size: 14px; font-weight: 800; letter-spacing: .4px; }
+.mundo small { display: block; margin-top: 2px; font-size: 11px; color: rgba(255,255,255,.82); }
+.mundo .vs { font-size: 15px; white-space: nowrap; }
+@media (max-height: 640px) and (min-width: 480px) { #mundos { grid-template-columns: 1fr 1fr; } .mundo small { display: none; } }
+.mundo.vale { background: linear-gradient(120deg, #10281c, #24603a 60%, #c49a3a); border-color: rgba(165,214,83,.55); box-shadow: 0 4px 22px rgba(90,170,70,.25); }
+.active-powerup.perigo { border-color: #ff5252; background: rgba(120,20,20,.75); }
 .off { filter: grayscale(1); opacity: .35; }
 #goStars { margin-top: 12px; }
 #goStars[hidden] { display: none; }
