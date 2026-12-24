@@ -37,15 +37,13 @@
 <div id="corpo"><video id="corpoVideo" playsinline muted autoplay></video><canvas id="corpoPontos"></canvas><span id="corpoDica"></span><i id="corpoBarra"></i></div>
 <div id="corpoTela" class="overlay">
     <div class="card">
-        <div class="go-title" style="color:#8fdcff">🏂 Pico Gelado</div>
+        <div class="go-title" id="corpoTitulo"></div>
         <div class="tag" style="margin-top:6px">Como você quer jogar?</div>
         <div class="btn-col">
             <button class="btn" id="corpoSim">📷 Com o corpo</button>
             <button class="btn ghost sm" id="corpoNao">👆 Com o dedo ou teclado</button>
         </div>
-        <div class="corpoPassos">
-            <div><b>↔️</b>Incline para virar</div><div><b>⬇️</b>Agache nas árvores</div><div><b>⬆️</b>Pule os troncos</div><div><b>🙌</b>Braços no ar: manobra</div>
-        </div>
+        <div class="corpoPassos" id="corpoPassos"></div>
         <div class="hint">Apoie o celular em pé, na altura do peito, e fique a <b>1 metro ou mais</b>, com espaço livre em volta.<br>🔒 A imagem não é gravada nem sai do aparelho.</div>
         <button class="btn ghost sm" id="corpoVoltar" style="margin-top:12px">← Menu</button>
     </div>

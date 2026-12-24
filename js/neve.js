@@ -12,8 +12,8 @@
    ========================================================================= */
 const NE_LARG = 6.3, NE_G = 0.0078, NE_PULO = 0.172, NE_VAO = 30;
 const ne = {
-    vu: 0, tecla: 0, teclas: {}, dedo: null, vel: 1, giro: 0, girando: 0, manobras: 0, noAr: 0, rampa: null, voo: false, vooT: 0, fim: 1e9, espera: '', conta: 0, perdido: false,
-    clima: 0, tarde: 0, aval: 30, rastro: [], spray: 0, aviso: null, vulto: 0, corpo: false
+    vu: 0, tecla: 0, teclas: {}, dedo: null, vel: 1, giro: 0, girando: 0, manobras: 0, noAr: 0, rampa: null, voo: false, vooT: 0, fim: 1e9,
+    clima: 0, tarde: 0, aval: 30, rastro: [], spray: 0, aviso: null, vulto: 0
 };
 const neC = d => 12 * Math.sin(d / 90) + 5 * Math.sin(d / 43 + 0.6);
 const neR = d => 1.1 * Math.sin(d * 0.05) + 0.5 * Math.sin(d * 0.11 + 2);
@@ -51,27 +51,7 @@ function neveMontar() {
     });
 }
 
-/* ---------------- começo: escolher o controle ---------------- */
-function iniciarNeve() {
-    unlockAudio();
-    corpoTela.style.display = 'flex';
-}
-// a primeira reação de quem nega a câmera sem querer é tentar de novo: a escolha continua ali
-document.getElementById('corpoSim').onclick = async () => {
-    const bt = document.getElementById('corpoSim'); if (bt.disabled) return;
-    bt.disabled = true; bt.textContent = 'Abrindo a câmera…';
-    try { await corpoAbrir(); corpoTela.style.display = 'none'; neveAbrir(true); }
-    catch (e) {
-        corpoFechar();
-        if (e.message !== 'cancelado') toast(e.name === 'NotAllowedError' ? 'Sem permissão para a câmera. Libere no navegador ou jogue com o dedo' : 'Não achei uma câmera aqui. Dá para jogar com o dedo ou teclado');
-    }
-    bt.disabled = false; bt.textContent = '📷 Com o corpo';
-};
-document.getElementById('corpoNao').onclick = () => { corpoFechar(); corpoTela.style.display = 'none'; neveAbrir(false); };
-document.getElementById('corpoVoltar').onclick = () => { corpoFechar(); corpoTela.style.display = 'none'; };
-cp.aoCair = () => { ne.corpo = false; ne.perdido = false; if (ne.espera) { ne.espera = ''; } if (gameMode === 'real' && mundo.id === 'neve') document.getElementById('duckBtn').style.display = 'flex'; };
-async function neveAbrir(corpo) { ne.corpo = corpo; corpoEl.classList.remove('grande'); await abrir3D(MUNDOS.neve); }
-
+/* ---------------- começo ---------------- */
 function neveReiniciar() {
     zerar3D();
     faixa3 = 1;                       // aqui a posição lateral já está em metros
@@ -79,15 +59,10 @@ function neveReiniciar() {
     mu.dist = mu.inicio[mu.ck];
     sel.obs = sel.obs.filter(o => o.d > mu.dist + 20);
     sel.eventos = sel.eventos.filter(e => e.d >= mu.dist);
-    Object.assign(ne, { vu: 0, tecla: 0, teclas: {}, dedo: null, vel: 0.4, giro: 0, girando: 0, manobras: 0, noAr: 0, rampa: null, voo: false, vooT: 0, conta: 0, perdido: false, clima: mu.trecho === 1 ? 1 : 0, tarde: mu.trecho === 2 ? 1 : 0, aval: 34, rastro: [], spray: 0, vulto: 0, mancha: 0 });
+    Object.assign(ne, { vu: 0, tecla: 0, teclas: {}, dedo: null, vel: 0.4, giro: 0, girando: 0, manobras: 0, noAr: 0, rampa: null, voo: false, vooT: 0, clima: mu.trecho === 1 ? 1 : 0, tarde: mu.trecho === 2 ? 1 : 0, aval: 34, rastro: [], spray: 0, vulto: 0, mancha: 0 });
     baseGameSpeed = mundo.trechos[mu.trecho].vel; gameSpeed = 0;
-    ne.corpo = ne.corpo && cp.ligado;
-    document.body.classList.toggle('comCorpo', ne.corpo);
     comecar3D();
-    // com a câmera, a corrida só parte depois de medir quem está jogando
-    ne.espera = ne.corpo ? 'corpo' : '';
-    corpoEl.classList.toggle('grande', ne.corpo);
-    if (ne.corpo) corpoRecalibrar(); else if (mu.trecho === 0) selvaDica('neve', '⬅ ARRASTE E SEGURE ➡', 170);
+    if (!corpoPreparar() && mu.trecho === 0) selvaDica('neve', '⬅ ARRASTE E SEGURE ➡', 170);
 }
 
 /* ---------------- controles ---------------- */
@@ -103,7 +78,7 @@ function neveDedo(dx, dy) {
     return Math.abs(dx) > 14 || Math.abs(dy) > 14;
 }
 function nevePular() {
-    if (gameOver || ne.espera || ne.perdido || ne.voo) return;
+    if (gameOver || cp.espera || cp.perdido || ne.voo) return;
     // na rampa ou no ar, o segundo pulo é a manobra
     if (sel.y > 0.5 && ne.rampa) { neveManobra(); return; }
     if (sel.y > 0) { if (!sel.duplo && temPoder('triplo')) { sel.duplo = true; sel.vy = NE_PULO * 0.85; dblJumpSound(); } else sel.pedido = 10; return; }
@@ -119,13 +94,13 @@ function neveDirecao() {
     if (sel.camAlvo) return clamp(sel.x * 0.4, -1, 1);           // câmera virada: a prancha vai sozinha para o meio
     // com o corpo, a inclinação diz ONDE ficar na pista (reto = meio), não a que velocidade virar.
     // A câmera responde com atraso, e mirar uma velocidade com atraso vira ziguezague.
-    if (ne.corpo && cp.base) return clamp((sel.x + cp.dir * 5.8) * 0.55, -1, 1);
+    if (cp.usa && cp.base) return clamp((sel.x + cp.dir * 5.8) * 0.55, -1, 1);
     if (ne.dedo !== null) return ne.dedo;
     const alvo = (ne.teclas.d ? 1 : 0) - (ne.teclas.e ? 1 : 0);
     return ne.tecla += clamp(alvo - ne.tecla, -0.14, 0.14);
 }
 function neveCorpo() {
-    if (!ne.corpo) return;
+    if (!cp.usa) return;
     if (cp.pulo && performance.now() - cp.pulo < 400) {
         // o corpo já saiu do chão enquanto a imagem era lida: o salto recupera esse tempo nos primeiros quadros
         const atraso = performance.now() - cp.pulo, chao = sel.y === 0; cp.pulo = 0; nevePular();
@@ -133,27 +108,6 @@ function neveCorpo() {
     }
     if (cp.agacha && sel.y <= 0.1) sel.abaixaT = 6;
     if (cp.bracos && (sel.y > 0.6 || ne.voo)) neveManobra();
-}
-// medir o jogador, contar 3-2-1 e só então soltar
-function neveEsperar() {
-    const dica = document.getElementById('corpoDica');
-    if (ne.espera === 'corpo') {
-        dica.textContent = !cp.pronto ? 'Preparando a câmera…' : performance.now() - cp.visto > 700 ? 'Apareça na câmera' : cp.dica;
-        corpoEl.style.setProperty('--sobe', cp.seguido);
-        if (cp.base) { ne.espera = 'conta'; ne.conta = 165; corpoEl.classList.remove('grande'); corpoEl.style.setProperty('--sobe', 0); dica.textContent = ''; powerupSound(); }
-    } else {
-        const n = Math.ceil(ne.conta / 55); if (ne.conta % 55 === 0) { selvaAviso(String(n), 50); tone({ freq: 520, dur: 0.12, type: 'triangle', vol: 0.12 }); }
-        if (--ne.conta <= 0) { ne.espera = ''; selvaAviso('JÁ! INCLINE ↔️', 90); tone({ freq: 880, dur: 0.3, type: 'triangle', vol: 0.14 }); cp.visto = performance.now(); mu.inv = 30; }
-    }
-}
-// saiu da frente da câmera: a descida congela e espera
-function neveSumiu() {
-    if (!ne.corpo || gameOver) return false;
-    if (!ne.perdido && corpoSumiu()) { ne.perdido = true; selvaSilencio(); corpoEl.classList.add('grande'); }
-    if (!ne.perdido) return false;
-    document.getElementById('corpoDica').textContent = 'Volte para a câmera';
-    if (cp.pts && performance.now() - cp.visto < 300) { if (++ne.conta > 40) { ne.perdido = false; ne.conta = 0; mu.inv = 60; cp.pulo = 0; document.getElementById('corpoDica').textContent = ''; corpoEl.classList.remove('grande'); } } else ne.conta = 0;
-    return true;
 }
 
 /* ---------------- passo de jogo ---------------- */
@@ -163,8 +117,7 @@ function neveTick() {
     if (sel.raio > 0) sel.raio *= 0.9;
     if (gameOver && !mu.venceu) { gameSpeed *= 0.96; mu.dist += gameSpeed; if (mu.trecho === 2) ne.aval += (3 - ne.aval) * 0.03; neveRexTick(); return; }
     if (mu.venceu) { gameSpeed *= 0.95; mu.dist += gameSpeed; sel.fase += gameSpeed; neveRexTick(); return; }
-    if (ne.espera) { neveEsperar(); return; }
-    if (neveSumiu()) return;
+    if (corpoSegura()) return;
     neveCorpo();
     neveAndar();
 
@@ -212,7 +165,7 @@ function neveAndar() {
     if (ne.rampa && !ne.voando) {
         const p = (mu.dist - ne.rampa.d) / 5;
         if (p < 1 && Math.abs(sel.x - ne.rampa.l) < 2.3) { sel.y = Math.max(sel.y, p * p * 1.35); sel.vy = 0; }
-        else { ne.voando = true; sel.vy = p < 1 ? 0.03 : 0.205; if (p >= 1) { noise({ dur: 0.4, vol: 0.14, filter: 600, filterEnd: 3000 }); score += 20; addCombo(); if (ne.corpo) selvaAviso('🙌 BRAÇOS!', 45); else selvaDica('manobra', '⬆ TOQUE NO AR: MANOBRA', 80); } }
+        else { ne.voando = true; sel.vy = p < 1 ? 0.03 : 0.205; if (p >= 1) { noise({ dur: 0.4, vol: 0.14, filter: 600, filterEnd: 3000 }); score += 20; addCombo(); if (cp.usa) selvaAviso('🙌 BRAÇOS!', 45); else selvaDica('manobra', '⬆ TOQUE NO AR: MANOBRA', 80); } }
         if (!ne.voando) { sel.abaixa *= 0.9; return; }
     }
     if (sel.y > 0 || sel.vy > 0) {
@@ -237,7 +190,7 @@ function neveObstaculos() {
         const z = o.d - mu.dist;
         // aviso com o tempo de ver, reagir e a câmera perceber
         const av = NE_AVISOS[o.t];
-        if (av && !o.avisou && z > 0 && z < gameSpeed * 60 * av[1]) { o.avisou = true; if (ne.corpo) selvaAviso(av[0], 40); else selvaDica(o.t === 't' ? 'neveP' : 'neveG', o.t === 't' ? '⬆ TOQUE PARA PULAR' : '⬇ ARRASTE PARA BAIXO', 70); }
+        if (av && !o.avisou && z > 0 && z < gameSpeed * 60 * av[1]) { o.avisou = true; if (cp.usa) selvaAviso(av[0], 40); else selvaDica(o.t === 't' ? 'neveP' : 'neveG', o.t === 't' ? '⬆ TOQUE PARA PULAR' : '⬇ ARRASTE PARA BAIXO', 70); }
         if (z < -1.2 && !o.passou) { o.passou = true; if (!o.bateu) { score += 10 * (1 + Math.min(combo, 20) * 0.05); addCombo(); } }
         if (Math.abs(z) > 0.55 || o.bateu || mu.inv > 0 || ne.voo) continue;
         if (Math.abs(o.l - sel.x) > o.r + 0.32) continue;
@@ -297,7 +250,7 @@ function neveRexTick() {
         noise({ dur: 0.9, vol: 0.2, filter: 400, filterEnd: 3200 }); rexMuda(r, 'beira'); r.d = ne.fim - 5; r.x = 0.5;
     }
     if (ne.voo && !mu.venceu) {
-        ne.vooT++; if (ne.vooT === 12) selvaAviso(ne.corpo ? '🙌 BRAÇOS PRO ALTO!' : '⬆ MANOBRA!', 60);
+        ne.vooT++; if (ne.vooT === 12) selvaAviso(cp.usa ? '🙌 BRAÇOS PRO ALTO!' : '⬆ MANOBRA!', 60);
         ne.aval = Math.max(1, ne.aval - 0.3);
         if (sel.y <= 0 && ne.vooT > 20) { mu.dist = Math.max(mu.dist, ne.fim + NE_VAO + 1); mundoVencer(mu.vidas * 100 + ne.manobras * 50); }
     }
@@ -306,7 +259,8 @@ function neveRexTick() {
 
 MUNDOS.neve = {
     id: 'neve', nome: 'Pico Gelado', icone: '🏂', chamada: 'Em 3D e com o corpo: desça de snowboard pela câmera',
-    vitoria: 'Você escapou da avalanche!', iniciar: iniciarNeve, montar3D: p => neveCena(p), reiniciar: neveReiniciar, tick: () => neveTick(), render: () => neveRender(),
+    vitoria: 'Você escapou da avalanche!', iniciar: () => corpoEscolher(MUNDOS.neve), montar3D: p => neveCena(p), reiniciar: neveReiniciar, tick: () => neveTick(), render: () => neveRender(),
+    corpo: { cor: '#8fdcff', ja: 'JÁ! INCLINE ↔️', passos: [['↔️', 'Incline para virar'], ['⬇️', 'Agache nas árvores'], ['⬆️', 'Pule os troncos'], ['🙌', 'Braços no ar: manobra']] },
     semSensor: true, tecla: neveTecla, dedo: neveDedo, pular: nevePular,
     trechos: [{ nome: 'O Pico', vel: 0.30 }, { nome: 'Nevasca', vel: 0.335 }, { nome: 'A Avalanche', vel: 0.365 }],
     estrelas: ['Saltar o abismo', 'Não usar checkpoint', 'Pegar 80% dos cristais'],

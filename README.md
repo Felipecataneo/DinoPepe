@@ -173,7 +173,7 @@ A fase realista, em 3D de verdade, com câmera atrás do Dino e três trilhas.
 Arraste para os lados para trocar de trilha, toque para pular e arraste para baixo para deslizar (no teclado, ← → ↑ ↓). A skin e o chapéu da loja aparecem no Dino.
 
 * `js/selva.js` tem as regras, `js/selva3d.js` a cena e `js/bichos3d.js` os dinossauros, esculpidos em código. Nenhum modelo ou imagem é baixado.
-* Usa a Three.js (`js/lib/three.js`, ~150 KB comprimida), executada só ao abrir a fase. Fora ela, só o Pico Gelado usa outra biblioteca, e apenas com a câmera ligada.
+* Usa a Three.js (`js/lib/three.js`, ~150 KB comprimida), executada só ao abrir a fase. Fora ela, só o Pico Gelado e o Centro usam outra biblioteca, e apenas com a câmera ligada.
 * Em aparelho lento a resolução cai sozinha e, por último, a sombra desliga.
 
 Conferido com bots: com reação de até ~0,47 s vence sempre sem morrer; com ~0,6 s, vence com 0 a 2 mortes. Falta medir a fluidez num celular de verdade.
@@ -215,6 +215,13 @@ Na cozinha:
 * O 👁️ enche quando um raptor vê o Dino de pé. Cheio, ele ataca. Panela no chão faz barulho e enche mais.
 * A cada derrota ali os raptors demoram mais para notar o Dino, para ninguém ficar preso.
 
+**Com o corpo, pela câmera** (opcional, escolhido ao abrir a fase):
+
+* Um passo ou uma inclinação para o lado troca de trilha; voltar ao meio volta à trilha do meio.
+* Agachar de verdade esconde o Dino, enquanto a pessoa ficar abaixada. Sair por baixo da imagem nessa hora ainda conta como agachado, por até 6 s.
+* Pular pula as vigas, fora da cozinha. As corridas ficam 14% mais lentas e os avisos aparecem grandes, toda vez.
+* Conferido com um jogador simulado (pontos do corpo com atraso e tremor): vence quem reage aos avisos em 0,1 a 0,45 s. Mais lento que isso, é preciso ver o tronco chegando, sem esperar o "PULE!". Falta testar com gente e num celular.
+
 `js/centro.js` tem as regras e `js/centro3d.js` a cena; o motor é o da Selva. Conferido com bots: vence sempre, com reação de até ~0,6 s. Um bot que nunca se esconde também passa, depois de 3 ou 4 derrotas.
 
 ## 🏂 Pico Gelado (3D, com o corpo)
@@ -237,7 +244,7 @@ Descida de snowboard que pode ser jogada **com o corpo**, pela câmera, ou com o
 * **Como jogar com o corpo:** celular apoiado em pé, na altura do peito, jogador a 1 m ou mais, com luz e espaço livre. Basta aparecer da cintura para cima. Se ele sai da imagem, o jogo congela e espera.
 * `js/neve.js` tem as regras, `js/neve3d.js` a cena, `js/corpo.js` a câmera e a leitura dos movimentos, e `js/corpo.worker.js` o detector.
 * `js/lib/pose/` tem ~15 MB (~8 MB comprimidos), baixados só por quem escolhe a câmera.
-* **Para remover a fase:** reverta o commit "Pico Gelado". As outras fases não dependem dela.
+* **Usar a câmera em outra fase:** `js/corpo.js` cuida da escolha, da calibração, da contagem e de quem sai da imagem. O contrato está no comentário "a partida com o corpo".
 
 ### Refazer o `js/lib/three.js`
 

@@ -10,6 +10,8 @@
 const cp = {
     ligado: false, pronto: false, erro: '', video: null, fluxo: null, w: null, ocupado: false, sessao: 0,
     base: null, amostras: [], dica: '', seguido: 0,         // calibração
+    usa: false, espera: '', conta: 0, perdido: false,       // a partida: joga com o corpo? o que falta para começar? saiu da imagem?
+    lado: 0,                                                // trilha pedida (corpoTrilha): -1 esquerda da tela, 0 meio, 1 direita
     visto: 0, pts: null, asp: 0.75, dir: 0, agacha: false, bracos: false, bracosT: 0, pulo: 0, puloT: 0, fundo: 0, sobeT: 0, dy: 0, armado: true, ms: 0, trava: null
 };
 const corpoEl = document.getElementById('corpo'), corpoTela = document.getElementById('corpoTela'), corpoCv = document.getElementById('corpoPontos');
@@ -39,11 +41,12 @@ function corpoFechar() {
     if (cp.w) cp.w.terminate();
     if (cp.video) cp.video.srcObject = null;
     if (cp.trava) cp.trava.release().catch(() => {});
-    Object.assign(cp, { ligado: false, pronto: false, fluxo: null, w: null, trava: null, base: null, pts: null, dir: 0, agacha: false, bracos: false, pulo: 0 });
+    Object.assign(cp, { ligado: false, pronto: false, fluxo: null, w: null, trava: null, base: null, pts: null, dir: 0, agacha: false, bracos: false, pulo: 0, usa: false, espera: '', perdido: false, lado: 0 });
+    corpoEl.classList.remove('grande'); document.getElementById('corpoDica').textContent = '';
     corpoEl.style.display = 'none'; document.body.classList.remove('comCorpo');
 }
 // a câmera falhou no meio: o jogo continua no toque
-function corpoCaiu(motivo) { if (!cp.ligado) return; corpoFechar(); toast(motivo + '. Continue com o dedo'); if (cp.aoCair) cp.aoCair(); }
+function corpoCaiu(motivo) { if (!cp.ligado) return; corpoFechar(); toast(motivo + '. Continue com o dedo'); if (gameMode === 'real') document.getElementById('duckBtn').style.display = 'flex'; }
 // longe da tela ninguém toca nela: sem isto o celular apaga no meio da descida
 function corpoAcordada() {
     if (!navigator.wakeLock || document.hidden) return;
@@ -124,7 +127,7 @@ function corpoLer(pts, asp, t) {
     if (dy > -0.09 && t - cp.puloT > 350) cp.armado = true;
     cp.dy = dy;
     // acompanha devagar quem vai saindo do lugar
-    if (m < 0.4) { B.x += (mx - B.x) * 0.012; B.incl += (incl - B.incl) * 0.012; }
+    if (m < 0.4 && !cp.lado) { B.x += (mx - B.x) * 0.012; B.incl += (incl - B.incl) * 0.012; }
     if (Math.abs(dy) < 0.16) { B.y += (my - B.y) * 0.015; B.esc += (esc - B.esc) * 0.01; }
 }
 // um segundo parado define o "em pé, reto" de quem joga
@@ -140,8 +143,75 @@ function corpoCalibrar(q) {
     cp.base = { x: med('x'), y: med('y'), esc: med('esc'), incl: med('incl') };
     Object.assign(cp, { dir: 0, agacha: false, pulo: 0, fundo: 0, dy: 0, armado: true, amostras: [], seguido: 1 });
 }
-function corpoRecalibrar() { cp.base = null; cp.amostras = []; cp.seguido = 0; cp.dir = 0; cp.agacha = false; cp.pulo = 0; }
-const corpoSumiu = () => performance.now() - cp.visto > 1200;
+function corpoRecalibrar() { cp.base = null; cp.amostras = []; cp.seguido = 0; cp.dir = 0; cp.agacha = false; cp.pulo = 0; cp.lado = 0; }
+// quem se agacha de verdade perto do celular pode sair por baixo da imagem: nas fases de se esconder isso ainda é estar agachado
+const corpoSumiu = () => performance.now() - cp.visto > (cp.agacha && mundo.corpo.esconde ? 6000 : 1200);
+
+/* ---------------- a partida com o corpo ----------------
+   O mundo que aceita a câmera tem "corpo": { cor, ja (o grito de largada),
+   passos [[ícone, texto]], esconde }. Ele chama corpoEscolher() no lugar de
+   abrir3D(), corpoPreparar() ao reiniciar e corpoSegura() a cada passo. */
+let corpoMundo = null;
+function corpoEscolher(m) {
+    unlockAudio(); corpoMundo = m;
+    const tit = document.getElementById('corpoTitulo'); tit.textContent = m.icone + ' ' + m.nome; tit.style.color = m.corpo.cor;
+    document.getElementById('corpoPassos').innerHTML = m.corpo.passos.map(([i, t]) => `<div><b>${i}</b>${t}</div>`).join('');
+    corpoTela.style.display = 'flex';
+}
+// a primeira reação de quem nega a câmera sem querer é tentar de novo: a escolha continua ali
+document.getElementById('corpoSim').onclick = async () => {
+    const bt = document.getElementById('corpoSim'); if (bt.disabled) return;
+    bt.disabled = true; bt.textContent = 'Abrindo a câmera…';
+    try { await corpoAbrir(); corpoTela.style.display = 'none'; cp.usa = true; abrir3D(corpoMundo); }
+    catch (e) {
+        corpoFechar();
+        if (e.message !== 'cancelado') toast(e.name === 'NotAllowedError' ? 'Sem permissão para a câmera. Libere no navegador ou jogue com o dedo' : 'Não achei uma câmera aqui. Dá para jogar com o dedo ou teclado');
+    }
+    bt.disabled = false; bt.textContent = '📷 Com o corpo';
+};
+document.getElementById('corpoNao').onclick = () => { corpoFechar(); corpoTela.style.display = 'none'; abrir3D(corpoMundo); };
+document.getElementById('corpoVoltar').onclick = () => { corpoFechar(); corpoTela.style.display = 'none'; };
+
+// com a câmera, a corrida só parte depois de medir quem está jogando. Devolve se é com o corpo
+function corpoPreparar() {
+    cp.usa = cp.usa && cp.ligado; cp.perdido = false; cp.conta = 0;
+    document.body.classList.toggle('comCorpo', cp.usa);
+    cp.espera = cp.usa ? 'corpo' : '';
+    corpoEl.classList.toggle('grande', cp.usa);
+    if (cp.usa) corpoRecalibrar();
+    return cp.usa;
+}
+// true = o jogo fica parado: ainda medindo e contando, ou o jogador saiu da imagem
+function corpoSegura() {
+    if (!cp.usa || gameOver) return false;
+    const dica = document.getElementById('corpoDica');
+    if (cp.espera === 'corpo') {
+        dica.textContent = !cp.pronto ? 'Preparando a câmera…' : performance.now() - cp.visto > 700 ? 'Apareça na câmera' : cp.dica;
+        corpoEl.style.setProperty('--sobe', cp.seguido);
+        if (cp.base) { cp.espera = 'conta'; cp.conta = 165; corpoEl.classList.remove('grande'); corpoEl.style.setProperty('--sobe', 0); dica.textContent = ''; powerupSound(); }
+        return true;
+    }
+    if (cp.espera) {
+        const n = Math.ceil(cp.conta / 55); if (cp.conta % 55 === 0) { selvaAviso(String(n), 50); tone({ freq: 520, dur: 0.12, type: 'triangle', vol: 0.12 }); }
+        if (--cp.conta <= 0) { cp.espera = ''; cp.conta = 0; cp.pulo = 0; selvaAviso(mundo.corpo.ja, 90); tone({ freq: 880, dur: 0.3, type: 'triangle', vol: 0.14 }); cp.visto = performance.now(); mu.inv = 30; }
+        return true;
+    }
+    if (!cp.perdido && corpoSumiu()) { cp.perdido = true; cp.conta = 0; selvaSilencio(); corpoEl.classList.add('grande'); }
+    if (!cp.perdido) return false;
+    dica.textContent = 'Volte para a câmera';
+    if (cp.pts && performance.now() - cp.visto < 300) { if (++cp.conta > 40) { cp.perdido = false; cp.conta = 0; mu.inv = 60; cp.pulo = 0; dica.textContent = ''; corpoEl.classList.remove('grande'); } } else cp.conta = 0;
+    return true;
+}
+/* Nas fases de três trilhas, onde o corpo está diz a trilha: reto é o meio, um
+   passo ou uma inclinação é o lado. Sair de uma trilha pede menos do que entrar,
+   para o tremor da leitura não ficar trocando; agachado o corpo balança mais, e
+   as duas marcas se afastam. */
+function corpoTrilha() {
+    const m = cp.dir * (cp.lado || Math.sign(cp.dir)), entra = cp.agacha ? 0.66 : 0.4, sai = cp.agacha ? 0.08 : 0.2;
+    if (cp.lado && m < sai) cp.lado = 0;
+    if (!cp.lado && Math.abs(cp.dir) > entra) cp.lado = Math.sign(cp.dir);
+    return cp.lado;
+}
 
 /* ---------------- à distância ----------------
    Na tela final, braços para o alto por um segundo jogam de novo. */

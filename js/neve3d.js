@@ -177,7 +177,7 @@ let corN = null;
 function neveRender() {
     const P = T3.nv; if (!sel.pronto || !P) return;
     neveVisivel();
-    const { cam, gl, cena } = T3, t = uni3.uTempo.value, d = mu.dist, C = neC(d), R0 = neR(d), cl = ne.clima, ta = ne.tarde, pausa = gamePaused || ne.perdido;
+    const { cam, gl, cena } = T3, t = uni3.uTempo.value, d = mu.dist, C = neC(d), R0 = neR(d), cl = ne.clima, ta = ne.tarde, pausa = gamePaused || cp.perdido;
     corN = corN || new THREE.Color();
     const cor3 = (alvo, a, b, c) => { misturar(alvo, a, b, cl); alvo.lerp(corN.set(c), ta * (1 - cl * 0.6)); return alvo; }, n3 = (a, b, c) => mix(mix(a, b, cl), c, ta * (1 - cl * 0.6));
     sel.cam += (sel.camAlvo - sel.cam) * (pausa ? 0 : 0.055);
