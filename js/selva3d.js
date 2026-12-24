@@ -326,6 +326,7 @@ function aquecer3D() {
     const mata = [...T3.blocos, ...T3.perigo, ...Object.values(T3.pecas).flat()], outro = mundo.id === 'selva' ? [] : mata, volta = [];
     if (T3.pq && mundo.id !== 'parque') outro.push(T3.pq.grupo);
     if (T3.nv && mundo.id !== 'neve') outro.push(T3.nv.grupo); else if (T3.nv) outro.push(T3.chuva, T3.po, T3.gotas, ...T3.gigantes.map(g => g.mesh));
+    if (T3.cn) mundo.id !== 'centro' ? outro.push(T3.cn.grupo) : outro.push(T3.chuva, ...T3.gigantes.map(g => g.mesh));
     const mexe = o => { if (outro.includes(o)) return; if (!o.isLight) { volta.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } o.children.forEach(mexe); };
     T3.cena.children.forEach(mexe); const q = T3.gotas.count; T3.gotas.count = 44;
     T3.gl.render(T3.cena, T3.cam);
