@@ -36,7 +36,7 @@ function resetGame() {
     document.getElementById("pauseScreen").style.display = "none";
     if (gameMode === 'fire') { resetFire(); return; }
     if (gameMode === 'mundo') { mundoReiniciar(); return; }
-    if (gameMode === 'real') { selvaReiniciar(); return; }
+    if (gameMode === 'real') { mundo.reiniciar(); return; }
     if (sessionMode === 'run' && gameMode === 'ship') { gameMode = 'run'; endCutscene(); }
     if (gameMode === 'ship') {
         gameOver = false; gameStarted = true; gamePaused = false;
@@ -142,7 +142,7 @@ function setPaused(v) {
     pauseScreen.style.display = v ? "flex" : "none";
     if (v) {
         document.getElementById("pauseScore").textContent = Math.floor(score).toLocaleString('pt-BR');
-        dino.ducking = false; sel.segura = false; selvaChuvaSom(0); jumpHeld = false; ship.thrust = false; fire.aiming = false;
+        dino.ducking = false; sel.segura = false; selvaSilencio(); jumpHeld = false; ship.thrust = false; fire.aiming = false;
         bgMusic.pause();
     } else if (soundEnabled) bgMusic.play().catch(() => {});
 }

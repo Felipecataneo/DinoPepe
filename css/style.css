@@ -709,6 +709,9 @@ body.cinematic #duckBtn { opacity: 0; pointer-events: none; }
 #selvaFlash { position: absolute; inset: 0; background: #fff; opacity: 0; }
 #selvaAviso { position: absolute; left: 4%; right: 4%; top: 17%; text-align: center; font-family: var(--ui); font-weight: 900; font-size: clamp(18px, 5.6vw, 32px); letter-spacing: 1px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.6), 0 0 18px rgba(0,0,0,.8); opacity: 0; transition: opacity .18s; }
 #selvaAviso.on { opacity: 1; }
+#selva.parque #selvaAviso { top: 29%; }
+@media (orientation: landscape) { #selva.parque #selvaAviso { top: 34%; } }
+.mundo.parque { background: linear-gradient(120deg, #1a1020, #7a3320 55%, #e0913a); border-color: rgba(255,170,80,.55); box-shadow: 0 4px 24px rgba(255,130,40,.24); }
 #selvaLoad { display: none; position: fixed; inset: 0; z-index: 200; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #0a100d; color: #e9e2c8; font-family: var(--ui); }
 #selvaLoad b { font-size: 26px; } #selvaLoad span { font-size: 13px; opacity: .7; }
 #selvaLoad div { width: 210px; height: 6px; border-radius: 9px; background: rgba(255,255,255,.12); overflow: hidden; }

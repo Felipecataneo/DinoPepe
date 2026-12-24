@@ -23,6 +23,7 @@ function telaTex(w, h, f) { const c = novaTela(w, h), k = c.getContext('2d'); f(
 
 const GLSL_RELEVO = `vec3 relevoN(vec3 pos, vec3 n, float h, float fd){ vec3 sx=dFdx(pos), sy=dFdy(pos); vec3 r1=cross(sy,n), r2=cross(n,sx); float det=dot(sx,r1)*fd; vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(det)*n-g); }`;
 function vento(m, forca, extra) {       // balanço das folhas no vértice, barato
+    m.customProgramCacheKey = () => 'vento' + forca;
     m.onBeforeCompile = s => {
         s.uniforms.uTempo = uni3.uTempo; s.uniforms.uMolhado = uni3.uMolhado;
         s.vertexShader = 'uniform float uTempo; uniform float uMolhado;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -68,20 +69,25 @@ async function selvaCena(passo) {
     await passo(54);
 
     /* --- chão --- */
+    // a estrada tem largura e sulcos próprios em cada fase
+    const fazChao = (b0, b1, sulcos) => {
     const chaoMat = new THREE.MeshStandardMaterial({ map: musgo, roughness: 0.95 });
+    chaoMat.customProgramCacheKey = () => 'chao' + b0 + sulcos;
     chaoMat.onBeforeCompile = s => {
         s.uniforms.tTerra = { value: terra }; s.uniforms.uMolhado = uni3.uMolhado; s.uniforms.uTempo = uni3.uTempo;
         s.vertexShader = 'varying vec3 vC;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvC=position;');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; uniform sampler2D tTerra; uniform float uMolhado,uTempo;\n' + GLSL_RELEVO)
             .replace('#include <map_fragment>', `vec4 mg=texture2D(map,vC.xz/7.); vec4 tr=texture2D(tTerra,vC.xz/7.);
- float bor=abs(vC.x)+(tr.a-.5)*2.4+(mg.a-.5)*1.4; float tri=1.-smoothstep(2.3,3.5,bor);
+ float bor=abs(vC.x)+(tr.a-.5)*2.4+(mg.a-.5)*1.4; float tri=1.-smoothstep(${b0.toFixed(2)},${b1.toFixed(2)},bor);
  // sulcos onde os bichos passam
- float sul=0.; sul+=smoothstep(.55,.0,abs(abs(vC.x)-1.7)); sul+=smoothstep(.55,.0,abs(vC.x));
+ float sul=0.; ${sulcos}
  float hC=mix(mg.a*.12,tr.a*.075-sul*.02,tri); diffuseColor.rgb=mix(mg.rgb,tr.rgb*(1.-sul*.16),tri);
  float poca=tri*uMolhado*smoothstep(.56,.40,tr.a+.08-sul*.06); diffuseColor.rgb*=mix(1.,.55,uMolhado*tri); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02,.025,.025),poca*.8);`)
             .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(mix(.96,.62,uMolhado*tri),.12,poca);')
             .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n vec2 gq=vC.xz*3.; float gota=sin(length(fract(gq)-.5)*34.-uTempo*11.+fract(sin(dot(floor(gq),vec2(12.9,78.2)))*4375.)*6.)*.0012;\n normal=relevoN(-vViewPosition,normal,mix(hC*(1.-uMolhado*.45)*(1.-smoothstep(7.,26.,length(vViewPosition))),gota,poca),faceDirection);`);
     };
+    return chaoMat; };
+    const chaoMat = fazChao(2.3, 3.5, 'sul+=smoothstep(.55,.0,abs(abs(vC.x)-1.7)); sul+=smoothstep(.55,.0,abs(vC.x));');
     const chaoG = new THREE.PlaneGeometry(64, BLOCO, 64, 14).rotateX(-Math.PI / 2);
     { const p = chaoG.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, alt3(p.getX(i), p.getZ(i))); chaoG.computeVertexNormals();
       const n = chaoG.attributes.normal, lin = 65; for (let i = 0; i < lin; i++) for (const q of [i, p.count - lin + i]) { const x = p.getX(q), e = 0.1, z = p.getZ(q), v = new THREE.Vector3(alt3(x - e, z) - alt3(x + e, z), 2 * e, alt3(x, z - e) - alt3(x, z + e)).normalize(); n.setXYZ(q, v.x, v.y, v.z); } }
@@ -99,7 +105,7 @@ async function selvaCena(passo) {
     // tronco com raízes tabulares
     const arvG = new THREE.CylinderGeometry(0.3, 0.72, 34, 14, 30, true).translate(0, 16.7, 0);
     { const p = arvG.attributes.position, uv = arvG.attributes.uv; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), r = Math.hypot(p.getX(i), p.getZ(i)), b = Math.max(0, 1 - (y + 0.3) / 2.6), k = r * (1 + b * b * (1.1 + 1.5 * Math.max(0, Math.sin(a * 5 + 0.6)))) + Math.sin(a * 3 + y * 0.7) * 0.05; p.setXYZ(i, Math.cos(a) * k + Math.sin(y * 0.22) * 0.5, y, Math.sin(a) * k); uv.setXY(i, uv.getX(i) * 2, y / 4.4); } arvG.computeVertexNormals(); }
-    const comRelevo = (m, f) => { m.onBeforeCompile = s => { s.uniforms.uMolhado = uni3.uMolhado; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMolhado;\n' + GLSL_RELEVO).replace('#include <map_fragment>', '#include <map_fragment>\n float hR=diffuseColor.a; diffuseColor.a=1.; diffuseColor.rgb*=1.-uMolhado*.35;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.42,uMolhado);').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n normal=relevoN(-vViewPosition,normal,hR*${f},faceDirection);`); }; return m; };
+    const comRelevo = (m, f) => { m.customProgramCacheKey = () => 'relevo' + f; m.onBeforeCompile = s => { s.uniforms.uMolhado = uni3.uMolhado; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMolhado;\n' + GLSL_RELEVO).replace('#include <map_fragment>', '#include <map_fragment>\n float hR=diffuseColor.a; diffuseColor.a=1.; diffuseColor.rgb*=1.-uMolhado*.35;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.42,uMolhado);').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n normal=relevoN(-vViewPosition,normal,hR*${f},faceDirection);`); }; return m; };
     const cascaM = comRelevo(new THREE.MeshStandardMaterial({ map: casca, roughness: 0.95 }), '.07');
     const samM = vento(new THREE.MeshStandardMaterial({ map: samTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.75 }), '.09');
     const copaM = vento(new THREE.MeshStandardMaterial({ map: folTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 }), '.03');
@@ -141,11 +147,12 @@ async function selvaCena(passo) {
         g() { const g = new THREE.Group(), m = new THREE.Mesh(troncao, cascaM); m.castShadow = m.receiveShadow = true; m.scale.set(18, 1.35, 1.35); m.position.y = 1.72; m.rotation.z = 0.035; g.add(m); g.m = m;
             for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(cipoG, cipoM); c.scale.set(1.2, 0.1 + hash(i) * 0.06, 1.2); c.position.set((i - 4) * 0.95, 1.32, (hash(i * 3) - 0.5) * 0.5); g.add(c); } for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(samG, samM); s.scale.setScalar(0.6); s.position.set((i - 1.5) * 2.4, 2.2, 0); g.add(s); } return g; } };
     T3.folhas = [samM, copaM, cipoM];
+    T3.kit = { fazChao, comRelevo, inst, arvG, cascaM, samG, samM, copaG, copaM, pedraG, pedraM, troncoG, troncao, g1, g2, g3 }; T3.pq = null;
     T3.pecas = { p: [], t: [], g: [] }; T3.faz = faz;
     for (const k in faz) for (let i = 0; i < (k === 'g' ? 3 : 8); i++) { const m = faz[k](); m.visible = false; cena.add(m); T3.pecas[k].push(m); }
     T3.gotas = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.17, 1), new THREE.MeshStandardMaterial({ color: '#ff9a1c', emissive: '#ff7a00', emissiveIntensity: 0.9, roughness: 0.12 }), 44); T3.gotas.frustumCulled = false; cena.add(T3.gotas);
     // faixa de perigo da caçada
-    T3.perigo = [-1, 0, 1].map(l => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 11).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff1e0a', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.position.set(l * SELVA_FAIXA, 0.07, -1); cena.add(m); return m; });
+    T3.perigo = [-1, 0, 1].map(l => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 11).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff1e0a', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.position.set(l * 1.7, 0.07, -1); cena.add(m); return m; });
 
     /* --- chuva e partículas do ar --- */
     { const n = 1300, p = new Float32Array(n * 6), q = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = (Math.random() - 0.5) * 22, y = Math.random() * 13, z = (Math.random() - 0.5) * 32; p.set([x, y, z, x, y, z], i * 6); q[i * 2 + 1] = 1; }
@@ -160,7 +167,7 @@ async function selvaCena(passo) {
     /* --- bichos --- */
     T3.rex = criarBicho('rex', uni3); T3.rex.mesh.visible = false; cena.add(T3.rex.mesh);
     await passo(82);
-    T3.gigantes = [[118, 9.6, -1.25], [205, -9.4, 1.35], [275, 9.8, -1.45]].map(([d, x, y], i) => { const g = criarBicho('gigante', uni3); g.d = d; g.mesh.position.x = x; g.mesh.rotation.y = y; g.f = i * 2.2; cena.add(g.mesh); return g; });
+    T3.gigantes = [[78, 9.6, -1.25], [128, -9.4, 1.35], [176, 9.8, -1.45]].map(([d, x, y], i) => { const g = criarBicho('gigante', uni3); g.d = d; g.mesh.position.x = x; g.mesh.rotation.y = y; g.f = i * 2.2; cena.add(g.mesh); return g; });
     T3.raptorPronto = false; sel.pronto = true;
     await passo(88);
 }
@@ -178,12 +185,13 @@ function selvaTamanho() {
     if (!T3.gl) return;
     const w = window.innerWidth, h = window.innerHeight; T3.gl.setPixelRatio(T3.escala); T3.gl.setSize(w, h, false); T3.gl.domElement.style.cssText = `width:${w}px;height:${h}px`;
     T3.cam.aspect = w / h; T3.cam.updateProjectionMatrix(); T3.poU.px.value = T3.escala * h / 700;
+    parqueTamanho();
 }
 
 /* ---------------- animação ---------------- */
 function animarRaptor() {
     const b = T3.raptor, o = b.o, f = sel.fase, a = sel.abaixa, ar = sel.y > 0 ? 1 : 0, tr = sel.tropeco / 34, morto = gameOver && !mu.venceu;
-    const curva = clamp((sel.faixa * SELVA_FAIXA - sel.x) * 0.3, -0.3, 0.3);
+    const curva = clamp((sel.faixa * faixa3 - sel.x) * 0.3, -0.3, 0.3);
     b.mesh.position.set(sel.x, sel.y, 0); b.mesh.rotation.set(morto ? 0.5 : 0, curva, morto ? 1.2 : -curva * 0.5);
     b.mesh.visible = mu.inv <= 0 || gameOver || animFrame % 8 < 5;
     o.quadril.position.y = b.quadril0.y + (ar ? 0 : Math.abs(Math.sin(f)) * 0.05 - 0.03) - a * 0.4;
@@ -222,6 +230,7 @@ let cor3A, cor3B;
 const misturar = (alvo, a, b, t) => alvo.copy((cor3A || (cor3A = new THREE.Color())).set(a)).lerp((cor3B || (cor3B = new THREE.Color())).set(b), t);
 function selvaRender() {
     if (!sel.pronto) return;
+    parqueVisivel(false);
     const { cam, gl, cena } = T3, n = sel.noite, ra = sel.raio * (Math.sin(animFrame * 1.3) > -0.3 ? 1 : 0.35);
     sel.cam += (sel.camAlvo - sel.cam) * (gamePaused ? 0 : 0.045);
     uni3.uMolhado.value = sel.chuva; uni3.uRolo.value = mu.dist;
@@ -234,7 +243,7 @@ function selvaRender() {
     misturar(T3.sol.color, '#ffd890', '#9db8dc', n); T3.sol.intensity = mix(4.4, 2.1, n) + ra * 5;
     T3.sol.position.set(-7, 15, sel.cam > 0.5 ? 11 : 13); T3.sol.target.position.set(0, 0, sel.cam > 0.5 ? -3 : 4);
     // na caçada, uma luz fria vinda da câmera mostra a cara dele
-    T3.contra.intensity = n * mix(1.1, 3.2, sel.cam); T3.contra.position.set(5, 6, mix(14, 9, sel.cam));
+    T3.contra.color.set('#a9c8ff'); T3.contra.intensity = n * mix(1.1, 3.2, sel.cam); T3.contra.position.set(5, 6, mix(14, 9, sel.cam));
     T3.raioM.opacity = 0.2 * (1 - n) ; T3.raioM.visible = n < 0.97;
     T3.chuvaU.a.value = sel.chuva; T3.chuva.visible = sel.chuva > 0.02; T3.poU.a.value = 1 - n; T3.po.visible = n < 0.97;
     gl.toneMappingExposure = 1.0;
@@ -248,13 +257,13 @@ function selvaRender() {
     sel.obs.forEach(o => {
         const z = o.d - mu.dist; if (z > 85 || z < -30) return;
         const m = T3.pecas[o.t][uso[o.t]++] || (T3.pecas[o.t].push(T3.faz[o.t]()), cena.add(T3.pecas[o.t].at(-1)), T3.pecas[o.t].at(-1));
-        m.visible = true; m.position.set(o.l * SELVA_FAIXA, 0, z);
+        m.visible = true; m.position.set(o.l * faixa3, 0, z);
         if (o.t === 'p') { m.m.rotation.y = o.d * 1.7; m.m.scale.set(1, 1.05 + hash(o.d) * 0.35, 1); }
-        if (o.t === 't') m.m.scale.set(o.n * SELVA_FAIXA + (o.n === 3 ? 2.6 : -0.1), 1, 1);
+        if (o.t === 't') m.m.scale.set(o.n * faixa3 + (o.n === 3 ? 2.6 : -0.1), 1, 1);
         if (o.t === 'g') m.m.scale.y = m.m.scale.z = o.grande ? 1.7 : 1.35;
     });
     const M4 = T3.m4 || (T3.m4 = new THREE.Matrix4()); let q = 0;
-    for (const m of sel.ambar) { const z = m.d - mu.dist; if (z < -0.9 || z > 60 || mu.pegas.has(m.i) || q >= 44) continue; const a = animFrame * 0.05 + m.i; M4.makeRotationY(a); M4.setPosition(m.l * SELVA_FAIXA, m.h + Math.sin(a * 1.4) * 0.05, z); T3.gotas.setMatrixAt(q++, M4); }
+    for (const m of sel.ambar) { const z = m.d - mu.dist; if (z < -0.9 || z > 60 || mu.pegas.has(m.i) || q >= 44) continue; const a = animFrame * 0.05 + m.i; M4.makeRotationY(a); M4.setPosition(m.l * faixa3, m.h + Math.sin(a * 1.4) * 0.05, z); T3.gotas.setMatrixAt(q++, M4); }
     T3.gotas.count = q; T3.gotas.instanceMatrix.needsUpdate = true;
     const r = sel.rex, mira = r.est === 'mira' || (r.est === 'bote' && r.t < 14);
     T3.perigo.forEach((m, i) => { const on = mira && r.alvo !== 'baixo' && r.alvo.includes(i - 1); m.material.opacity += ((on ? 0.3 + Math.sin(animFrame * 0.4) * 0.12 : 0) - m.material.opacity) * 0.3; m.visible = m.material.opacity > 0.01; });
@@ -267,11 +276,11 @@ function selvaRender() {
     cam.position.set(sel.x * mix(0.62, 0.22, k) + Math.sin(ang) * R + tr() + k * 0.5, mix(pe ? 3.1 : 2.7, 1.35, k) + balanco + Math.sin(ang) * 0.8 + tr(), -Math.cos(ang) * R);
     cam.lookAt(sel.x * mix(0.72, 0.3, k), mix(pe ? 1.25 : 1.35, 2.15, k), mix(5, -3, k)); if (s) cam.rotation.z += tr() * 0.3;
     T3.ceu.position.copy(cam.position); T3.ceuU.dir.value.set(-0.35, 0.38, sel.cam > 0.5 ? -0.86 : 0.86).normalize();
+    selvaRitmo();           // antes de desenhar: trocar a resolução apaga a tela
     gl.render(cena, cam);
 
     document.getElementById('selvaFlash').style.opacity = clamp(flash * 0.6 + ra * 0.1, 0, 0.6);
     const av = document.getElementById('selvaAviso'); av.classList.toggle('on', sel.aviso > 0);
-    selvaRitmo();
 }
 /* Celular fraco: se os quadros demoram, baixa a resolução em degraus e, por
    último, desliga a sombra. Mede em janelas de 45 quadros,

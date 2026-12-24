@@ -127,6 +127,7 @@ function esculpir(def) {
 // pele: escamas em relevo calculadas no shader, sem textura
 function peleMaterial(escala, relevoPele, uni) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0 });
+    m.customProgramCacheKey = () => 'pele' + escala + '/' + relevoPele;     // sem isto a Three.js usa a mesma escama em todos
     m.onBeforeCompile = s => {
         s.uniforms.uMolhado = uni.uMolhado;
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float liso; varying float vLiso; varying vec3 vPele;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPele = position; vLiso = liso;');

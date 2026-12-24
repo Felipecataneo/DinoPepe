@@ -160,23 +160,37 @@ Valem na corrida, nos mundos e na Selva Real (`js/poderes.js`). Na nave e no Mod
 | Neon Cyber | Planar: segurar o pulo (na Selva, cai mais devagar) |
 | Lava Monster | Meteoro: agachar no ar quebra obstáculos no chão |
 | Ice King | Casca: aguenta uma batida e volta em 20 s |
-| Filhote de T-Rex | Secreta: pulo triplo e planar, ao juntar 6 das 9 estrelas |
+| Filhote de T-Rex | Secreta: pulo triplo e planar, ao juntar 6 das 12 estrelas |
 
 ## 🌿 Selva Real (3D)
 
 A fase realista, em 3D de verdade, com câmera atrás do Dino e três trilhas.
 
 1. **Trilha na Mata**: manhã de neblina, com pescoçudos entre as árvores
-2. **Tempestade**: escurece, chove, e um relâmpago mostra quem espreita
-3. **Caçada**: a câmera vira e o T-Rex vem atrás. Saia da trilha vermelha e pule a varrida
+2. **Tempestade**: por volta dos 15 s começa a chover, a câmera vira e o T-Rex vem atrás. Ele desiste e volta no meio do trecho
+3. **Caçada**: a perseguição final. Saia da trilha vermelha e pule a varrida
 
 Arraste para os lados para trocar de trilha, toque para pular e arraste para baixo para deslizar (no teclado, ← → ↑ ↓). A skin e o chapéu da loja aparecem no Dino.
 
 * `js/selva.js` tem as regras, `js/selva3d.js` a cena e `js/bichos3d.js` os dinossauros, esculpidos em código. Nenhum modelo ou imagem é baixado.
-* Usa a Three.js (`js/lib/three.js`, ~144 KB comprimida), executada só ao abrir a fase. É a única biblioteca do jogo.
+* Usa a Three.js (`js/lib/three.js`, ~150 KB comprimida), executada só ao abrir a fase. É a única biblioteca do jogo.
 * Em aparelho lento a resolução cai sozinha e, por último, a sombra desliga.
 
-Conferido com bots: com reação de até ~0,47 s vence sempre sem morrer; com ~0,6 s, vence com 0 a 9 mortes. Falta medir a fluidez num celular de verdade.
+Conferido com bots: com reação de até ~0,47 s vence sempre sem morrer; com ~0,6 s, vence com 0 a 2 mortes. Falta medir a fluidez num celular de verdade.
+
+## 🚙 Parque Perdido (3D)
+
+Fuga de jipe, com o Dino ao volante e o T-Rex num retrovisor de verdade.
+
+1. **O Passeio**: pôr do sol, portão do parque e gigantes na planície
+2. **A Cerca Caiu**: por volta dos 13 s falta luz, o T-Rex sai do cercado e corre atrás. Cada coração perdido o deixa mais perto
+3. **Ponte Quebrada**: ataques que pegam duas trilhas e o salto sobre o abismo
+
+Os controles são os da Selva: trocar de trilha, pular troncos e abaixar a cabeça sob árvores caídas.
+
+* `js/parque.js` tem as regras e `js/parque3d.js` a cena. O motor (jogador, âmbar, bichos, texturas) é o da Selva.
+* O retrovisor desenha a cena outra vez, quadro sim, quadro não. Em aparelho lento, a cada quatro.
+* Conferido com bots: vence sempre, com reação de até ~0,6 s.
 
 ### Refazer o `js/lib/three.js`
 
