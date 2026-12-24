@@ -207,7 +207,7 @@ Na cozinha:
 * O 👁️ enche quando um raptor vê o Dino de pé. Cheio, ele ataca. Panela no chão faz barulho e enche mais.
 * A cada derrota ali os raptors demoram mais para notar o Dino, para ninguém ficar preso.
 
-`js/centro.js` tem as regras e `js/centro3d.js` a cena; o motor é o da Selva. Conferido com bots: vence sempre, com reação de até ~0,6 s. Um bot que nunca se esconde também passa, depois de 2 a 5 derrotas.
+`js/centro.js` tem as regras e `js/centro3d.js` a cena; o motor é o da Selva. Conferido com bots: vence sempre, com reação de até ~0,6 s. Um bot que nunca se esconde também passa, depois de 3 ou 4 derrotas.
 
 ## 🏂 Pico Gelado (3D, com o corpo)
 
