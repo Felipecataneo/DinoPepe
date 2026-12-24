@@ -15,7 +15,7 @@
  *     segundo plano — são grandes e raramente mudam.
  */
 
-const VERSION = "v14";
+const VERSION = "v15";
 const HTML_CACHE = `dinopepe-html-${VERSION}`;
 const ASSET_CACHE = `dinopepe-assets-${VERSION}`;
 
