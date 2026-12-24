@@ -95,7 +95,8 @@ const MOODS = {
     cyber:   { lp: 3200,  hp: 240, rate: 0.92 },
     vulcao:  { lp: 5200,  hp: 30,  rate: 1.05 },
     vale:    { lp: 9000,  hp: 30,  rate: 1.03 },
-    selva:   { lp: 1100,  hp: 30,  rate: 0.88 }
+    selva:   { lp: 1100,  hp: 30,  rate: 0.88 },
+    tensao:  { lp: 420,   hp: 30,  rate: 0.80 }
 };
 
 function routeMusic() {

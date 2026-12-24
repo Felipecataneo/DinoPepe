@@ -98,7 +98,7 @@ async function abrir3D(m) {
     tela.style.display = 'none';
     sel.carregando = false;
 }
-function selvaMostrar(v) { selvaEl.style.display = v ? 'block' : 'none'; ['parque', 'neve'].forEach(c => selvaEl.classList.toggle(c, v && mundo.id === c)); document.body.classList.toggle('em3d', v); if (!v) { selvaSilencio(); corpoFechar(); } }
+function selvaMostrar(v) { selvaEl.style.display = v ? 'block' : 'none'; ['parque', 'neve', 'centro'].forEach(c => selvaEl.classList.toggle(c, v && mundo.id === c)); document.body.classList.toggle('em3d', v); if (!v) { selvaSilencio(); corpoFechar(); } }
 function selvaSilencio() { selvaChuvaSom(0); motorSom(0); }
 
 // o que toda fase 3D zera ao começar ou voltar do checkpoint

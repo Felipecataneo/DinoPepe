@@ -160,7 +160,7 @@ Valem na corrida, nos mundos e na Selva Real (`js/poderes.js`). Na nave e no Mod
 | Neon Cyber | Planar: segurar o pulo (na Selva, cai mais devagar) |
 | Lava Monster | Meteoro: agachar no ar quebra obstáculos no chão |
 | Ice King | Casca: aguenta uma batida e volta em 20 s |
-| Filhote de T-Rex | Secreta: pulo triplo e planar, ao juntar 6 das 15 estrelas |
+| Filhote de T-Rex | Secreta: pulo triplo e planar, ao juntar 6 das 18 estrelas |
 
 ## 🌿 Selva Real (3D)
 
@@ -191,6 +191,23 @@ Os controles são os da Selva: trocar de trilha, pular troncos e abaixar a cabe�
 * `js/parque.js` tem as regras e `js/parque3d.js` a cena. O motor (jogador, âmbar, bichos, texturas) é o da Selva.
 * O retrovisor desenha a cena outra vez, quadro sim, quadro não. Em aparelho lento, a cada quatro.
 * Conferido com bots: vence sempre, com reação de até ~0,6 s.
+
+## 🏛️ Centro de Visitantes (3D)
+
+Continuação do Parque Perdido, dentro do prédio abandonado.
+
+1. **O Saguão**: corrida entre os fósseis, por baixo do esqueleto. A luz acaba e alguém ronda no balcão
+2. **A Cozinha**: não se corre, se esconde (uns 36 s, com checkpoint na porta)
+3. **A Fuga**: a matilha atrás, o cerco no saguão e o T-Rex entrando pela parede
+
+Na cozinha:
+
+* **Trocar de trilha** salta a bancada. No corredor do raptor não há onde se esconder.
+* **Arrastar para baixo** esconde o Dino até o próximo toque. O botão ⬇ e a tecla ↓ escondem enquanto estiverem apertados.
+* O 👁️ enche quando um raptor vê o Dino de pé. Cheio, ele ataca. Panela no chão faz barulho e enche mais.
+* A cada derrota ali os raptors demoram mais para notar o Dino, para ninguém ficar preso.
+
+`js/centro.js` tem as regras e `js/centro3d.js` a cena; o motor é o da Selva. Conferido com bots: vence sempre, com reação de até ~0,6 s. Um bot que nunca se esconde também passa, depois de 2 a 5 derrotas.
 
 ## 🏂 Pico Gelado (3D, com o corpo)
 
