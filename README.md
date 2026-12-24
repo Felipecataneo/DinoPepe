@@ -149,6 +149,39 @@ Tem checkpoint entre os trechos e 3 estrelas, como o Vulcão.
 Conferido com bots: com tempo perfeito é vencível sem dano em 4 tamanhos de tela. Com atraso de
 reação sorteado até ~0,27s ele termina (0 a 1 morte); até ~0,37s, não venceu a fuga no tempo do teste.
 
+## ⚡ Poderes das skins
+
+Valem na corrida, nos mundos e na Selva Real (`js/poderes.js`). Na nave e no Modo Fogo a skin é só visual.
+
+| Skin | Poder |
+| --- | --- |
+| Golden Dino | Ímã: moedas próximas vêm até o Dino |
+| Shadow Beast | Pulo triplo (na Selva, pulo duplo) |
+| Neon Cyber | Planar: segurar o pulo (na Selva, cai mais devagar) |
+| Lava Monster | Meteoro: agachar no ar quebra obstáculos no chão |
+| Ice King | Casca: aguenta uma batida e volta em 20 s |
+| Filhote de T-Rex | Secreta: pulo triplo e planar, ao juntar 6 das 9 estrelas |
+
+## 🌿 Selva Real (3D)
+
+A fase realista, em 3D de verdade, com câmera atrás do Dino e três trilhas.
+
+1. **Trilha na Mata**: manhã de neblina, com pescoçudos entre as árvores
+2. **Tempestade**: escurece, chove, e um relâmpago mostra quem espreita
+3. **Caçada**: a câmera vira e o T-Rex vem atrás. Saia da trilha vermelha e pule a varrida
+
+Arraste para os lados para trocar de trilha, toque para pular e arraste para baixo para deslizar (no teclado, ← → ↑ ↓). A skin e o chapéu da loja aparecem no Dino.
+
+* `js/selva.js` tem as regras, `js/selva3d.js` a cena e `js/bichos3d.js` os dinossauros, esculpidos em código. Nenhum modelo ou imagem é baixado.
+* Usa a Three.js (`js/lib/three.js`, ~144 KB comprimida), executada só ao abrir a fase. É a única biblioteca do jogo.
+* Em aparelho lento a resolução cai sozinha e, por último, a sombra desliga.
+
+Conferido com bots: com reação de até ~0,47 s vence sempre sem morrer; com ~0,6 s, vence com 0 a 9 mortes. Falta medir a fluidez num celular de verdade.
+
+### Refazer o `js/lib/three.js`
+
+Three.js 0.188.0, recortada com `esbuild --bundle --minify --format=iife --global-name=THREE --legal-comments=eof --target=es2020` a partir de um arquivo que reexporta só as classes usadas. Classe nova da Three.js exige gerar o arquivo de novo.
+
 ### Criar outro mundo
 
 O motor comum (percurso, checkpoint, moedas, estrelas, cartão no menu) está em `js/mundos.js`, com o contrato no topo do arquivo. Um mundo novo é um arquivo que se registra em `MUNDOS`, mais um tema em `js/temas.js`. Inclua o arquivo no `index.html` **e** na lista `CODE` do `sw.js`, senão ele não funciona offline.

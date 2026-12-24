@@ -114,12 +114,14 @@ const hatEmoji = {
 };
 
 const skinShop = [
-    { id: 'default', name: 'Clássico', price: 0, colors: { body: '#4a9d4e', crest: '#ff6b6b' } },
-    { id: 'gold', name: 'Golden Dino', price: 500, colors: { body: '#FFD700', crest: '#FFA500' } },
-    { id: 'shadow', name: 'Shadow Beast', price: 1000, colors: { body: '#2c3e50', crest: '#e74c3c' } },
-    { id: 'neon', name: 'Neon Cyber', price: 1500, colors: { body: '#00ffff', crest: '#ff00ff' } },
-    { id: 'lava', name: 'Lava Monster', price: 2500, colors: { body: '#ff4500', crest: '#8b0000' } },
-    { id: 'ice', name: 'Ice King', price: 3500, colors: { body: '#00bfff', crest: '#ffffff' } }
+    { id: 'default', name: 'Clássico', price: 0, poderes: [], colors: { body: '#4a9d4e', crest: '#ff6b6b' } },
+    { id: 'gold', name: 'Golden Dino', price: 500, poderes: ['ima'], colors: { body: '#FFD700', crest: '#FFA500' } },
+    { id: 'shadow', name: 'Shadow Beast', price: 1000, poderes: ['triplo'], colors: { body: '#2c3e50', crest: '#e74c3c' } },
+    { id: 'neon', name: 'Neon Cyber', price: 1500, poderes: ['planar'], colors: { body: '#00ffff', crest: '#ff00ff' } },
+    { id: 'lava', name: 'Lava Monster', price: 2500, poderes: ['meteoro'], colors: { body: '#ff4500', crest: '#8b0000' } },
+    { id: 'ice', name: 'Ice King', price: 3500, poderes: ['casca'], colors: { body: '#00bfff', crest: '#ffffff' } },
+    // secreta: não se compra, sai com 6 estrelas nos mundos (poderes.js)
+    { id: 'rex', name: 'Filhote de T-Rex', price: 0, estrelas: 6, poderes: ['triplo', 'planar'], colors: { body: '#8a5230', crest: '#f0a21c' } }
 ];
 
 const achievementsList = [
@@ -132,6 +134,7 @@ const achievementsList = [
     { id: 'guardiao', name: 'Guardião do Ninho', desc: 'Chegue à onda 10 no Modo Fogo', icon: '🥚', xp: 400 },
     { id: 'vulcao', name: 'Domador do Vulcão', desc: 'Derrote o Magmassauro', icon: '🌋', xp: 400 },
     { id: 'vale', name: 'Mais Rápido que o T-Rex', desc: 'Escape do Vale dos Dinossauros', icon: '🦖', xp: 500 },
+    { id: 'selva', name: 'Sobrevivente da Selva', desc: 'Escape da caçada na Selva Real', icon: '🌿', xp: 600 },
     { id: 'millionaire', name: 'Milionário', desc: 'Ganhe 1000 moedas no total', icon: '🤑', xp: 500 }
 ];
 

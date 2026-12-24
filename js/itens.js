@@ -89,6 +89,7 @@ function drawPowerupBar() {
     if (activePowerups.magnet > 0) html += `<span class="active-powerup">🧲 ${Math.ceil(activePowerups.magnet / 60)}s</span>`;
     if (activePowerups.slowmo > 0) html += `<span class="active-powerup">⏱️ ${Math.ceil(activePowerups.slowmo / 60)}s</span>`;
     if (activePowerups.dash > 0) html += `<span class="active-powerup dash">⚡ ${Math.ceil(activePowerups.dash / 60)}s</span>`;
+    html += hudPoder();
     const bar = document.getElementById('powerupBar');
     if (bar.innerHTML !== html) bar.innerHTML = html;
 }
@@ -131,9 +132,11 @@ function updateCoins() {
         c.x -= gameSpeed;
         c.spin += 0.14;
 
-        if (activePowerups.magnet > 0) {
-            const dx = dino.x - c.x, dy = dino.y - c.y;
-            if (Math.hypot(dx, dy) < 220) { c.x += dx * 0.11; c.y += dy * 0.11; }
+        const raio = activePowerups.magnet > 0 ? 220 : temPoder('ima') ? IMA_RAIO : 0;
+        if (raio) {
+            // desconta a rolagem: sem isso o puxão empata com o chão e a moeda para atrás do Dino
+            const dx = box.x + box.w / 2 - c.x - c.w / 2, dy = box.y + box.h / 2 - c.y - c.h / 2;
+            if (Math.hypot(dx, dy) < raio) { c.x += gameSpeed + dx * 0.16; c.y += dy * 0.16; }
         }
 
         if (box.x < c.x + c.w && box.x + box.w > c.x && box.y < c.y + c.h && box.y + box.h > c.y) {

@@ -53,6 +53,7 @@ function checkCollision() {
                 unlockAchievement('first_blood');
                 return false;
             }
+            if (dino.meteoro) { quebrarObstaculo(o); return false; }
             if (activePowerups.shield > 0) {
                 // o escudo aguenta uma pancada e some
                 activePowerups.shield = 0;
@@ -65,6 +66,7 @@ function checkCollision() {
                 combo = 0;
                 return false;
             }
+            if (cascaSegura()) { matarGrupo(o); return false; }
             return true;
         }
     }
@@ -96,6 +98,13 @@ function endGame() {
         createParticles(ship.x, ship.y, '#ffb300', { count: 26, speed: 7, life: 44 });
         createParticles(ship.x, ship.y, '#ff5252', { count: 18, speed: 5, life: 38 });
         createParticles(ship.x, ship.y, '#ffffff', { count: 12, speed: 9, life: 22, size: 2 });
+        finishScoreboard();
+        return;
+    }
+
+    if (gameMode === 'real') {
+        mu.fim = true; boomSound(); selvaChuvaSom(0);
+        shakeMag = 16; hitStop = 8; flash = 0.5; deathTimer = 70;
         finishScoreboard();
         return;
     }

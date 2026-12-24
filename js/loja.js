@@ -100,15 +100,18 @@ function renderShop() {
         skinShop.forEach(skin => {
             const owned = ownedSkins.includes(skin.id);
             const equipped = currentSkin === skin.id;
-            const afford = totalCoins >= skin.price;
+            const afford = !skin.estrelas && totalCoins >= skin.price;
+            const pod = skin.poderes.map(p => PODERES[p]), oculta = skin.estrelas && !owned;
 
             const div = document.createElement('div');
             div.className = 'shop-item' + (owned ? ' owned' : '') + (equipped ? ' selected' : '') + (!owned && !afford ? ' locked' : '');
             div.innerHTML =
-                `<div class="si-swatch" style="background:linear-gradient(160deg,${skin.colors.body},${shadeColor(skin.colors.body, -35)});border-color:${skin.colors.crest}"></div>` +
-                `<div class="si-name">${skin.name}</div>` +
+                `<div class="si-swatch" style="background:linear-gradient(160deg,${skin.colors.body},${shadeColor(skin.colors.body, -35)});border-color:${skin.colors.crest}${oculta ? ';filter:brightness(0)' : ''}">${oculta ? '' : pod.map(p => p.icone).join('')}</div>` +
+                `<div class="si-name">${oculta ? '???' : skin.name}</div>` +
+                `<div class="si-desc">${oculta ? 'Skin secreta: ganhe estrelas nos mundos' : pod.length ? pod.map(p => `<b>${p.nome}</b> ${pod.length > 1 ? '' : p.como}`).join(' + ') : 'Sem poder'}</div>` +
                 (equipped ? `<span class="si-tag eq">Equipado</span>`
                  : owned  ? `<span class="si-tag own">Usar</span>`
+                 : oculta ? `<span class="si-price">${estrelasTotais()}/${skin.estrelas} ⭐</span>`
                           : `<span class="si-price${afford ? '' : ' cant'}">${skin.price} 🪙</span>`);
 
             div.onclick = async () => {
@@ -118,11 +121,12 @@ function renderShop() {
                     toast(`${skin.name} equipado`);
                     return;
                 }
+                if (oculta) { toast(`Faltam ${skin.estrelas - estrelasTotais()} ⭐ para revelar`); return; }
                 if (!afford) { toast(`Faltam ${skin.price - totalCoins} 🪙 para o ${skin.name}`); return; }
                 const ok = await ask({
                     icon: '🎨',
                     title: `Comprar ${skin.name}?`,
-                    text: `Custa ${skin.price} moedas. Você tem ${totalCoins}.`,
+                    text: `${pod[0].icone} ${pod[0].nome}: ${pod[0].como}. Custa ${skin.price} moedas. Você tem ${totalCoins}.`,
                     yes: 'Comprar'
                 });
                 if (!ok) return;
@@ -179,9 +183,16 @@ function pedirNome(atual) {
         .then(nome => nome && nome.trim() ? nome.trim().slice(0, 12) : null);
 }
 
+// chama atenção para os poderes até a loja ser aberta uma vez
+function selosNovo() {
+    const v = localStorage.getItem(K('viu_poderes')) === '1';
+    ['shopBtn', 'openShopFromStart', 'openShopFromOver'].forEach(id => document.getElementById(id).classList.toggle('novo', !v));
+}
+
 function openShop() {
     document.querySelectorAll('#shopScreen .tab').forEach(b => b.classList.remove('shop-tab-active'));
-    document.getElementById('tabHats').classList.add('shop-tab-active');
+    document.getElementById('tabSkins').classList.add('shop-tab-active');
+    localStorage.setItem(K('viu_poderes'), '1'); selosNovo();
     renderShop();
     shopScreen.style.display = 'flex';
 }
