@@ -103,7 +103,7 @@ function endGame() {
     }
 
     if (gameMode === 'real') {
-        mu.fim = true; boomSound(); selvaChuvaSom(0);
+        mu.fim = true; boomSound(); selvaSilencio();
         shakeMag = 16; hitStop = 8; flash = 0.5; deathTimer = 70;
         finishScoreboard();
         return;

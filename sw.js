@@ -15,7 +15,7 @@
  *     segundo plano — são grandes e raramente mudam.
  */
 
-const VERSION = "v11";
+const VERSION = "v12";
 const HTML_CACHE = `dinopepe-html-${VERSION}`;
 const ASSET_CACHE = `dinopepe-assets-${VERSION}`;
 
@@ -46,6 +46,8 @@ const CODE = [
   "./js/bichos3d.js",
   "./js/selva.js",
   "./js/selva3d.js",
+  "./js/parque.js",
+  "./js/parque3d.js",
   "./js/lib/three.js",
   "./js/loop.js",
   "./js/controles.js",
