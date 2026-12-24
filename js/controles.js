@@ -8,7 +8,7 @@ function pressJump() {
     // no Modo Fogo o "pulo" (espaço, ou balançar o celular) é o rugido
     if (gameMode === 'fire') { tryRoar(); return; }
     if (gameMode === 'ship') { ship.thrust = true; return; }
-    if (gameMode === 'real') { selvaPular(); return; }
+    if (gameMode === 'real') { if (mundo.pular) mundo.pular(); else selvaPular(); return; }
     if (dino.ducking && !dino.jumping) return;
     jumpHeld = true;
     if (!dino.jumping || coyote > 0) dino.doJump(false);
@@ -48,10 +48,12 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("keydown", e => {
     if (gameMode !== 'real' || e.repeat || digitando(e)) return;
+    if (mundo.tecla) { mundo.tecla(e.code, true); return; }
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') selvaLado(-1);
     if (e.code === 'ArrowRight' || e.code === 'KeyD') selvaLado(1);
 });
 document.addEventListener("keyup", e => {
+    if (gameMode === 'real' && mundo.tecla) mundo.tecla(e.code, false);
     if (e.code === "Space" || e.code === "ArrowUp") releaseJump();
     if (e.code === "ArrowDown" || e.code === "KeyS") setDuck(false);
 });
@@ -96,7 +98,7 @@ canvas.addEventListener("touchstart", e => {
     swipeDucked = false;
     swipeX = t.clientX;
     // na selva o toque só vira pulo ao soltar: antes disso pode ser um arrasto
-    if (gameMode === 'real') return;
+    if (gameMode === 'real') { if (mundo.dedo) mundo.dedo(0, 0); return; }
     pressJump();
 }, { passive: false });
 
@@ -111,6 +113,7 @@ canvas.addEventListener("touchmove", e => {
         e.preventDefault();
         if (!swipeAtivo) return;
         const t = e.changedTouches[0], dx = t.clientX - swipeX, dy = t.clientY - swipeY;
+        if (mundo.dedo) { if (mundo.dedo(dx, dy)) swipeDucked = true; return; }     // a neve vira conforme a distância do dedo
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
         // depois de trocar de trilha, continuar arrastando troca de novo
         if (Math.abs(dx) > Math.abs(dy)) { selvaLado(Math.sign(dx)); swipeX = t.clientX + Math.sign(dx) * 30; swipeY = t.clientY; swipeDucked = true; }
@@ -128,7 +131,7 @@ canvas.addEventListener("touchmove", e => {
 }, { passive: false });
 
 function soltarToque() {
-    if (gameMode === 'real') { if (swipeAtivo && !swipeDucked) pressJump(); swipeAtivo = false; swipeDucked = false; return; }
+    if (gameMode === 'real') { if (swipeAtivo && !swipeDucked) pressJump(); if (mundo.dedo) mundo.dedo(null); swipeAtivo = false; swipeDucked = false; return; }
     releaseJump();
     fireUp();
     if (swipeDucked) setDuck(false);
@@ -157,7 +160,7 @@ let lastAcceleration = { x: 0, y: 0, z: 0 };
 
 if (window.DeviceOrientationEvent) {
     window.addEventListener("deviceorientation", e => {
-        if (!gameStarted || gameOver || gamePaused) return;
+        if (!gameStarted || gameOver || gamePaused || (gameMode === 'real' && mundo.semSensor)) return;
         if (e.beta === null) return;
         orientationSupported = true;
         const now = Date.now();
@@ -173,7 +176,7 @@ if (window.DeviceOrientationEvent) {
 }
 
 window.addEventListener("devicemotion", e => {
-    if (orientationSupported || !gameStarted || gameOver || gamePaused) return;
+    if (orientationSupported || !gameStarted || gameOver || gamePaused || (gameMode === 'real' && mundo.semSensor)) return;
     if (!e.accelerationIncludingGravity) return;
     const acc = e.accelerationIncludingGravity;
     const now = Date.now();

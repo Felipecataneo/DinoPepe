@@ -65,7 +65,7 @@ function iniciarSelva() { return abrir3D(MUNDOS.selva); }
 async function abrir3D(m) {
     if (sel.carregando) return;
     unlockAudio();
-    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {});
+    if (!m.semSensor && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {});
     sel.carregando = true;
     const tela = document.getElementById('selvaLoad'), barra = document.getElementById('selvaPct');
     tela.querySelector('b').textContent = m.icone + ' ' + m.nome;
@@ -85,7 +85,10 @@ async function abrir3D(m) {
         mu.ck = 0; mu.venceu = false;
         selvaMostrar(true);
         mundo.reiniciar();
-        gamePaused = true; mundo.render(); aquecer3D(); mundo.render(); await passo(100); gamePaused = false;
+        gamePaused = true;
+        // a Three.js monta as sombras antes de contar as luzes: sem este primeiro desenho sem sombra, ela prepara versões erradas e recompila no meio da corrida
+        T3.gl.shadowMap.autoUpdate = false; mundo.render(); T3.gl.shadowMap.autoUpdate = T3.sombra;
+        mundo.render(); aquecer3D(); mundo.render(); await passo(100); gamePaused = false;
     } catch (e) {
         console.error(e);
         selvaMostrar(false);
@@ -95,7 +98,7 @@ async function abrir3D(m) {
     tela.style.display = 'none';
     sel.carregando = false;
 }
-function selvaMostrar(v) { selvaEl.style.display = v ? 'block' : 'none'; selvaEl.classList.toggle('parque', v && mundo.id === 'parque'); document.body.classList.toggle('em3d', v); if (!v) selvaSilencio(); }
+function selvaMostrar(v) { selvaEl.style.display = v ? 'block' : 'none'; ['parque', 'neve'].forEach(c => selvaEl.classList.toggle(c, v && mundo.id === c)); document.body.classList.toggle('em3d', v); if (!v) { selvaSilencio(); corpoFechar(); } }
 function selvaSilencio() { selvaChuvaSom(0); motorSom(0); }
 
 // o que toda fase 3D zera ao começar ou voltar do checkpoint

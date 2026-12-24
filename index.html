@@ -33,6 +33,24 @@
 
 <div id="selvaLoad"><b>🌿 Selva Real</b><span>Acordando os dinossauros…</span><div><i id="selvaPct"></i></div></div>
 
+<!-- jogar com o corpo: imagem da câmera (grande ao calibrar, pequena no jogo) e a escolha de controle -->
+<div id="corpo"><video id="corpoVideo" playsinline muted autoplay></video><canvas id="corpoPontos"></canvas><span id="corpoDica"></span><i id="corpoBarra"></i></div>
+<div id="corpoTela" class="overlay">
+    <div class="card">
+        <div class="go-title" style="color:#8fdcff">🏂 Pico Gelado</div>
+        <div class="tag" style="margin-top:6px">Como você quer jogar?</div>
+        <div class="btn-col">
+            <button class="btn" id="corpoSim">📷 Com o corpo</button>
+            <button class="btn ghost sm" id="corpoNao">👆 Com o dedo ou teclado</button>
+        </div>
+        <div class="corpoPassos">
+            <div><b>↔️</b>Incline para virar</div><div><b>⬇️</b>Agache nas árvores</div><div><b>⬆️</b>Pule os troncos</div><div><b>🙌</b>Braços no ar: manobra</div>
+        </div>
+        <div class="hint">Apoie o celular em pé, na altura do peito, e fique a <b>1 metro ou mais</b>, com espaço livre em volta.<br>🔒 A imagem não é gravada nem sai do aparelho.</div>
+        <button class="btn ghost sm" id="corpoVoltar" style="margin-top:12px">← Menu</button>
+    </div>
+</div>
+
 <div id="phaseText">FASE 1</div>
 
 <!-- ===================== HUD ===================== -->
@@ -109,6 +127,7 @@
                 <div class="fact"><span>🌋</span><span>No <b>Vulcão</b> você tem 3 corações: pule os buracos, fuja da lava e vença o <b>Magmassauro</b> pegando os cristais de gelo 💎</span></div>
                 <div class="fact"><span>🦖</span><span>No <b>Vale</b> cada tropeço deixa o <b>T-Rex</b> mais perto. Na fuga, pule a mordida baixa, agache da alta e puxe o <b>cipó</b></span></div>
                 <div class="fact"><span>🌿</span><span>Na <b>Selva Real</b> (3D), arraste para os lados para trocar de trilha, toque para pular e arraste para baixo para deslizar. No teclado: ← → ↑ ↓</span></div>
+                <div class="fact"><span>🏂</span><span>No <b>Pico Gelado</b> (3D) você desce de snowboard <b>com o corpo</b>, pela câmera: incline, agache, pule e levante os braços no ar. Também dá para arrastar o dedo ou usar o teclado</span></div>
                 <div class="fact"><span>🔥</span><span>No <b>Modo Fogo</b>, toque onde quer cuspir fogo (segure e arraste para rajada) e proteja os ovos. O fôlego acaba; o <b>Rugido</b> limpa a tela</span></div>
             </div>
         </div>
@@ -235,6 +254,9 @@
 <script src="js/selva3d.js"></script>
 <script src="js/parque.js"></script>
 <script src="js/parque3d.js"></script>
+<script src="js/corpo.js"></script>
+<script src="js/neve.js"></script>
+<script src="js/neve3d.js"></script>
 <script src="js/loop.js"></script>
 <script src="js/controles.js"></script>
 <script src="js/foto.js"></script>

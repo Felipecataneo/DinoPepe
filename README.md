@@ -160,7 +160,7 @@ Valem na corrida, nos mundos e na Selva Real (`js/poderes.js`). Na nave e no Mod
 | Neon Cyber | Planar: segurar o pulo (na Selva, cai mais devagar) |
 | Lava Monster | Meteoro: agachar no ar quebra obstáculos no chão |
 | Ice King | Casca: aguenta uma batida e volta em 20 s |
-| Filhote de T-Rex | Secreta: pulo triplo e planar, ao juntar 6 das 12 estrelas |
+| Filhote de T-Rex | Secreta: pulo triplo e planar, ao juntar 6 das 15 estrelas |
 
 ## 🌿 Selva Real (3D)
 
@@ -173,7 +173,7 @@ A fase realista, em 3D de verdade, com câmera atrás do Dino e três trilhas.
 Arraste para os lados para trocar de trilha, toque para pular e arraste para baixo para deslizar (no teclado, ← → ↑ ↓). A skin e o chapéu da loja aparecem no Dino.
 
 * `js/selva.js` tem as regras, `js/selva3d.js` a cena e `js/bichos3d.js` os dinossauros, esculpidos em código. Nenhum modelo ou imagem é baixado.
-* Usa a Three.js (`js/lib/three.js`, ~150 KB comprimida), executada só ao abrir a fase. É a única biblioteca do jogo.
+* Usa a Three.js (`js/lib/three.js`, ~150 KB comprimida), executada só ao abrir a fase. Fora ela, só o Pico Gelado usa outra biblioteca, e apenas com a câmera ligada.
 * Em aparelho lento a resolução cai sozinha e, por último, a sombra desliga.
 
 Conferido com bots: com reação de até ~0,47 s vence sempre sem morrer; com ~0,6 s, vence com 0 a 2 mortes. Falta medir a fluidez num celular de verdade.
@@ -191,6 +191,28 @@ Os controles são os da Selva: trocar de trilha, pular troncos e abaixar a cabe�
 * `js/parque.js` tem as regras e `js/parque3d.js` a cena. O motor (jogador, âmbar, bichos, texturas) é o da Selva.
 * O retrovisor desenha a cena outra vez, quadro sim, quadro não. Em aparelho lento, a cada quatro.
 * Conferido com bots: vence sempre, com reação de até ~0,6 s.
+
+## 🏂 Pico Gelado (3D, com o corpo)
+
+Descida de snowboard que pode ser jogada **com o corpo**, pela câmera, ou com o dedo e o teclado.
+
+1. **O Pico**: manhã de sol, para pegar o jeito
+2. **Nevasca**: floresta fechada, galhos baixos e um vulto na neve
+3. **A Avalanche**: o rugido do T-Rex solta a montanha. No fim, o salto sobre o abismo
+
+| Movimento | Com o corpo | Com o dedo | Teclado |
+|---|---|---|---|
+| Virar | incline (reto = meio da pista) | arraste e segure | ← → |
+| Pular | pule | toque | ↑ ou espaço |
+| Agachar | agache | arraste para baixo | ↓ |
+| Manobra no ar | levante os braços | toque no ar | ↑ no ar |
+| Jogar de novo | braços ao alto por 1 s | botão | Enter |
+
+* **Privacidade:** a imagem da câmera não é gravada nem sai do aparelho. O detector roda num processo separado com a rede bloqueada para qualquer endereço fora do site. É usada a versão 0.10.21 da MediaPipe de propósito: as mais novas (a 1.5.0, por exemplo) enviam estatísticas de uso ao Google.
+* **Como jogar com o corpo:** celular apoiado em pé, na altura do peito, jogador a 1 m ou mais, com luz e espaço livre. Basta aparecer da cintura para cima. Se ele sai da imagem, o jogo congela e espera.
+* `js/neve.js` tem as regras, `js/neve3d.js` a cena, `js/corpo.js` a câmera e a leitura dos movimentos, e `js/corpo.worker.js` o detector.
+* `js/lib/pose/` tem ~15 MB (~8 MB comprimidos), baixados só por quem escolhe a câmera.
+* **Para remover a fase:** reverta o commit "Pico Gelado". As outras fases não dependem dela.
 
 ### Refazer o `js/lib/three.js`
 

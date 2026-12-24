@@ -73,3 +73,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
+
+---
+
+## MediaPipe Tasks Vision
+
+`js/lib/pose/` contém a biblioteca `@mediapipe/tasks-vision` 0.10.21 (`pose.js` é um recorte com só as classes usadas; `vision_wasm_internal.*` são os arquivos originais) e o modelo `pose_landmarker_lite.task`.
+
+* Origem: <https://github.com/google-ai-edge/mediapipe>
+* Licença: Apache License 2.0, texto completo em `js/lib/pose/LICENSE`
+
+Copyright The MediaPipe Authors
