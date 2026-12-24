@@ -15,10 +15,11 @@
  *     segundo plano — são grandes e raramente mudam.
  */
 
-const VERSION = "v13";
+const VERSION = "v14";
 const HTML_CACHE = `dinopepe-html-${VERSION}`;
 const ASSET_CACHE = `dinopepe-assets-${VERSION}`;
 
+// (o detector de corpo, js/lib/pose, fica de fora: são 15 MB que só entram no cache de quem usar a câmera)
 // todo script novo no index.html precisa entrar aqui, ou falta offline
 const CODE = [
   "./index.html",
@@ -49,6 +50,10 @@ const CODE = [
   "./js/parque.js",
   "./js/parque3d.js",
   "./js/lib/three.js",
+  "./js/corpo.js",
+  "./js/corpo.worker.js",
+  "./js/neve.js",
+  "./js/neve3d.js",
   "./js/loop.js",
   "./js/controles.js",
   "./js/foto.js",

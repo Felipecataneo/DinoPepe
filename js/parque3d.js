@@ -168,6 +168,7 @@ function parqueVisivel(v) {
     T3.blocos.forEach(b => { b.visible = !v; }); T3.perigo.forEach(m => { m.visible = !v; });
     for (const k in T3.pecas) T3.pecas[k].forEach(m => { m.visible = false; });
     if (T3.pq) T3.pq.grupo.visible = v;
+    if (T3.nv) T3.nv.fora();
     if (!v) T3.gigantes.forEach((g, i) => { g.mesh.position.x = [9.6, -9.4, 9.8][i]; g.mesh.rotation.y = [-1.25, 1.35, -1.45][i]; });
     T3.po.position.z = 0;
 }

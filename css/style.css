@@ -712,6 +712,27 @@ body.cinematic #duckBtn { opacity: 0; pointer-events: none; }
 #selva.parque #selvaAviso { top: 29%; }
 @media (orientation: landscape) { #selva.parque #selvaAviso { top: 34%; } }
 .mundo.parque { background: linear-gradient(120deg, #1a1020, #7a3320 55%, #e0913a); border-color: rgba(255,170,80,.55); box-shadow: 0 4px 24px rgba(255,130,40,.24); }
+.mundo.neve { background: linear-gradient(120deg, #0e2036, #2f6f9e 55%, #bfe6f7); border-color: rgba(170,225,255,.65); box-shadow: 0 4px 24px rgba(110,190,255,.28); }
+#selva.neve .vinheta { background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(8,24,48,.4)); }
+#selva.neve #selvaAviso { top: 19%; }
+/* jogador a um metro ou mais da tela: avisos e placar maiores, sem botões de dedo */
+.comCorpo #selva.neve #selvaAviso { font-size: clamp(34px, 11vw, 76px); top: 17%; line-height: 1.05; }
+.comCorpo #duckBtn, .comCorpo #shopBtn { display: none !important; }
+#corpo { display: none; position: fixed; z-index: 950; pointer-events: none; overflow: hidden; border-radius: 14px; border: 2px solid rgba(255,255,255,.55); background: #0b1420;
+    height: 132px; width: calc(132px * var(--asp, .75)); right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+#corpo video, #corpo canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#corpo video { transform: scaleX(-1); }
+#corpoDica { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 4px; text-align: center; font: 800 11px var(--ui); color: #fff; background: rgba(4,12,24,.62); }
+#corpoDica:empty { display: none; }
+#corpoBarra { position: absolute; left: 0; bottom: 0; height: 5px; width: calc(var(--sobe, 0) * 100%); background: #3ddc84; }
+#corpo.grande { left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%); height: min(58vh, calc(86vw / var(--asp, .75))); width: calc(min(58vh, calc(86vw / var(--asp, .75))) * var(--asp, .75)); }
+#corpo.grande #corpoDica { font-size: clamp(20px, 6vw, 40px); padding: 12px 8px 16px; }
+#corpo.grande #corpoBarra { height: 9px; }
+#corpoTela { z-index: 960; }
+.corpoPassos { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 14px 0 10px; }
+.corpoPassos div { display: flex; align-items: center; gap: 7px; padding: 8px 9px; border-radius: 12px; background: rgba(255,255,255,.06); font-size: 12px; font-weight: 700; text-align: left; }
+.corpoPassos b { font-size: 18px; }
+@media (max-height: 480px) { .corpoPassos { grid-template-columns: repeat(4, 1fr); margin: 8px 0; } #corpo { height: 96px; width: calc(96px * var(--asp, .75)); } #corpo.grande { height: 66vh; width: calc(66vh * var(--asp, .75)); } }
 #selvaLoad { display: none; position: fixed; inset: 0; z-index: 200; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #0a100d; color: #e9e2c8; font-family: var(--ui); }
 #selvaLoad b { font-size: 26px; } #selvaLoad span { font-size: 13px; opacity: .7; }
 #selvaLoad div { width: 210px; height: 6px; border-radius: 9px; background: rgba(255,255,255,.12); overflow: hidden; }

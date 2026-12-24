@@ -310,11 +310,26 @@ function sombraPerto(g) {
 }
 /* Desenha tudo uma vez ainda na tela de carregamento, inclusive o que só aparece
    depois. Sem isto cada novidade compila e sobe para a placa no meio da corrida. */
+// A Three.js usa um só material para todas as sombras e só escolhe de novo a versão dele quando muda o tipo do objeto (comum, repetido, com ossos).
+// Qual versão nasce depende então da ordem do desenho. Aqui cada combinação que existe na cena é desenhada logo depois de um objeto de outro tipo.
+function aquecerSombra(todos) {
+    const tipo = o => o.isSkinnedMesh ? 's' : o.isInstancedMesh ? 'i' : 'c', grupos = new Map(), camadas = todos.map(o => o.layers.mask);
+    todos.forEach(o => { if (o.castShadow) [].concat(o.material).forEach(m => { const k = tipo(o) + (m.shadowSide ?? m.side) + !!m.map + !!m.alphaMap + m.alphaTest; if (!grupos.has(k)) grupos.set(k, o); }); });
+    grupos.forEach(o => {
+        const par = [...grupos.values()].find(q => tipo(q) !== tipo(o)); if (!par) return;
+        todos.forEach(q => { q.layers.mask = q === o || q === par ? 1 : 0; });
+        T3.gl.render(T3.cena, T3.cam); T3.gl.render(T3.cena, T3.cam);
+    });
+    todos.forEach((o, i) => { o.layers.mask = camadas[i]; });
+}
 function aquecer3D() {
-    const outro = mundo.id === 'parque' ? [...T3.blocos, ...T3.perigo, ...Object.values(T3.pecas).flat()] : T3.pq ? [T3.pq.grupo] : [], volta = [];
+    const mata = [...T3.blocos, ...T3.perigo, ...Object.values(T3.pecas).flat()], outro = mundo.id === 'selva' ? [] : mata, volta = [];
+    if (T3.pq && mundo.id !== 'parque') outro.push(T3.pq.grupo);
+    if (T3.nv && mundo.id !== 'neve') outro.push(T3.nv.grupo); else if (T3.nv) outro.push(T3.chuva, T3.po, T3.gotas, ...T3.gigantes.map(g => g.mesh));
     const mexe = o => { if (outro.includes(o)) return; if (!o.isLight) { volta.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } o.children.forEach(mexe); };
     T3.cena.children.forEach(mexe); const q = T3.gotas.count; T3.gotas.count = 44;
     T3.gl.render(T3.cena, T3.cam);
+    aquecerSombra(volta.map(v => v[0]).filter(o => o.isMesh || o.isPoints || o.isLine || o.isSprite));
     if (mundo.id === 'parque') { T3.gl.setRenderTarget(T3.pq.rt); T3.gl.render(T3.cena, T3.pq.camE); T3.gl.setRenderTarget(null); T3.gl.render(T3.pq.hud, T3.pq.camH); }
     T3.gotas.count = q; volta.forEach(([o, v, f]) => { o.visible = v; o.frustumCulled = f; });
 }
