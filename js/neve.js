@@ -12,7 +12,7 @@
    ========================================================================= */
 const NE_LARG = 6.3, NE_G = 0.0078, NE_PULO = 0.172, NE_VAO = 30;
 const ne = {
-    vu: 0, tecla: 0, teclas: {}, dedo: null, vel: 1, giro: 0, girando: 0, manobras: 0, noAr: 0, rampa: null, voo: false, vooT: 0, fim: 1e9,
+    vu: 0, tecla: 0, teclas: {}, dedo: null, alvo: null, vel: 1, giro: 0, girando: 0, manobras: 0, noAr: 0, rampa: null, voo: false, vooT: 0, fim: 1e9,
     clima: 0, tarde: 0, aval: 30, rastro: [], spray: 0, aviso: null, vulto: 0
 };
 const neC = d => 12 * Math.sin(d / 90) + 5 * Math.sin(d / 43 + 0.6);
@@ -59,10 +59,10 @@ function neveReiniciar() {
     mu.dist = mu.inicio[mu.ck];
     sel.obs = sel.obs.filter(o => o.d > mu.dist + 20);
     sel.eventos = sel.eventos.filter(e => e.d >= mu.dist);
-    Object.assign(ne, { vu: 0, tecla: 0, teclas: {}, dedo: null, vel: 0.4, giro: 0, girando: 0, manobras: 0, noAr: 0, rampa: null, voo: false, vooT: 0, clima: mu.trecho === 1 ? 1 : 0, tarde: mu.trecho === 2 ? 1 : 0, aval: 34, rastro: [], spray: 0, vulto: 0, mancha: 0 });
+    Object.assign(ne, { vu: 0, tecla: 0, teclas: {}, dedo: null, alvo: null, vel: 0.4, giro: 0, girando: 0, manobras: 0, noAr: 0, rampa: null, voo: false, vooT: 0, clima: mu.trecho === 1 ? 1 : 0, tarde: mu.trecho === 2 ? 1 : 0, aval: 34, rastro: [], spray: 0, vulto: 0, mancha: 0 });
     baseGameSpeed = mundo.trechos[mu.trecho].vel; gameSpeed = 0;
     comecar3D();
-    if (!corpoPreparar() && mu.trecho === 0) selvaDica('neve', '⬅ ARRASTE E SEGURE ➡', 170);
+    if (!corpoPreparar() && mu.trecho === 0) selvaDica('neve', '⬅ ARRASTE O DINO ➡', 170);
 }
 
 /* ---------------- controles ---------------- */
@@ -70,13 +70,30 @@ function neveTecla(c, v) {
     const e = c === 'ArrowLeft' || c === 'KeyA', d = c === 'ArrowRight' || c === 'KeyD';
     if (e) ne.teclas.e = v; if (d) ne.teclas.d = v;
 }
-// dx = distância do dedo até onde tocou; devolve true quando deixou de ser um toque simples
+/* O Dino vai para onde o dedo leva: arrastar meia tela atravessa a pista, e
+   soltar mantém o lugar. Antes o arrasto dizia a velocidade de virar, e com o
+   atraso de quem olha e corrige isso virava ziguezague.
+   Um puxão rápido para cima pula e um para baixo agacha, sem soltar o dedo.
+   dx, dy = distância até onde tocou (null = soltou); devolve true quando deixou de ser um toque simples */
 function neveDedo(dx, dy) {
     if (dx === null) { ne.dedo = null; sel.segura = false; return false; }
-    ne.dedo = clamp(dx / 64, -1, 1);
-    if (dy > 46 && dy > Math.abs(dx) * 1.2) { if (!sel.segura) selvaAbaixar(true); } else if (dy < 24) sel.segura = false;
+    const t = performance.now();
+    if (!ne.dedo || (dx === 0 && dy === 0)) ne.dedo = { x0: sel.x, dx: 0, rastro: [], puxou: 0, quando: -1e9, baixo: 0 };
+    const D = ne.dedo, R = D.rastro; D.dx = dx;
+    R.push([t, dx, dy]); while (t - R[0][0] > 140) R.shift();
+    const px = dx - R[0][1], py = dy - R[0][2];          // o que o dedo andou agora há pouco
+    if (Math.abs(py) < 10) D.puxou = 0;
+    // o dedo voltando ao lugar logo depois de um puxão não é outro comando
+    else if (!D.puxou && t - D.quando > 450 && Math.abs(py) > 32 && Math.abs(py) > Math.abs(px) * 1.3) {
+        D.puxou = 1; D.quando = t;
+        // com o dedo já embaixo, subir é só levantar
+        if (py < 0) { if (sel.segura) sel.segura = false; else nevePular(); } else { D.baixo = dy; selvaAbaixar(true); }
+    }
+    if (sel.segura && dy < D.baixo - 24) { sel.segura = false; D.quando = t; }
+    if (Math.abs(dx) > 8) ne.alvo = clamp(D.x0 - dx * neveEscala(), -NE_LARG + 0.5, NE_LARG - 0.5);
     return Math.abs(dx) > 14 || Math.abs(dy) > 14;
 }
+const neveEscala = () => 2 * NE_LARG / Math.min(window.innerWidth * 0.55, 300);      // metros de pista por pixel de dedo
 function nevePular() {
     if (gameOver || cp.espera || cp.perdido || ne.voo) return;
     // na rampa ou no ar, o segundo pulo é a manobra
@@ -91,11 +108,15 @@ function neveManobra() {
 }
 // reúne corpo, dedo e teclas num só número: -1 = esquerda da tela, 1 = direita
 function neveDirecao() {
-    if (sel.camAlvo) return clamp(sel.x * 0.4, -1, 1);           // câmera virada: a prancha vai sozinha para o meio
+    if (sel.camAlvo) {                                           // câmera virada: a prancha vai sozinha para o meio
+        ne.alvo = null; if (ne.dedo) ne.dedo.x0 = sel.x + ne.dedo.dx * neveEscala();
+        return clamp(sel.x * 0.4, -1, 1);
+    }
     // com o corpo, a inclinação diz ONDE ficar na pista (reto = meio), não a que velocidade virar.
     // A câmera responde com atraso, e mirar uma velocidade com atraso vira ziguezague.
     if (cp.usa && cp.base) return clamp((sel.x + cp.dir * 5.8) * 0.55, -1, 1);
-    if (ne.dedo !== null) return ne.dedo;
+    if (ne.teclas.d || ne.teclas.e) ne.alvo = null;
+    if (ne.alvo !== null) return clamp((sel.x - ne.alvo) * 0.55, -1, 1);
     const alvo = (ne.teclas.d ? 1 : 0) - (ne.teclas.e ? 1 : 0);
     return ne.tecla += clamp(alvo - ne.tecla, -0.14, 0.14);
 }

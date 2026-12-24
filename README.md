@@ -219,8 +219,8 @@ Na cozinha:
 
 * Um passo ou uma inclinação para o lado troca de trilha; voltar ao meio volta à trilha do meio.
 * Agachar de verdade esconde o Dino, enquanto a pessoa ficar abaixada. Sair por baixo da imagem nessa hora ainda conta como agachado, por até 6 s.
-* Pular pula as vigas, fora da cozinha. As corridas ficam 14% mais lentas e os avisos aparecem grandes, toda vez.
-* Conferido com um jogador simulado (pontos do corpo com atraso e tremor): vence quem reage aos avisos em 0,1 a 0,45 s. Mais lento que isso, é preciso ver o tronco chegando, sem esperar o "PULE!". Falta testar com gente e num celular.
+* Pular pula as vigas, fora da cozinha. As corridas ficam 14% mais lentas, o pulo dura mais (na mesma altura) e os avisos aparecem grandes, toda vez.
+* Conferido com um jogador simulado (pontos do corpo com atraso e tremor): vence quem reage aos avisos em 0,1 a 0,6 s. Mais lento que isso, ou com 0,6 s e a câmera a 15 quadros por segundo, é preciso ver o tronco chegando, sem esperar o "PULE!". Falta testar com gente e num celular.
 
 `js/centro.js` tem as regras e `js/centro3d.js` a cena; o motor é o da Selva. Conferido com bots: vence sempre, com reação de até ~0,6 s. Um bot que nunca se esconde também passa, depois de 3 ou 4 derrotas.
 
@@ -234,8 +234,8 @@ Descida de snowboard que pode ser jogada **com o corpo**, pela câmera, ou com o
 
 | Movimento | Com o corpo | Com o dedo | Teclado |
 |---|---|---|---|
-| Virar | incline (reto = meio da pista) | arraste e segure | ← → |
-| Pular | pule | toque | ↑ ou espaço |
+| Virar | incline (reto = meio da pista) | arraste: o Dino segue o dedo | ← → |
+| Pular | pule | toque, ou puxe para cima | ↑ ou espaço |
 | Agachar | agache | arraste para baixo | ↓ |
 | Manobra no ar | levante os braços | toque no ar | ↑ no ar |
 | Jogar de novo | braços ao alto por 1 s | botão | Enter |

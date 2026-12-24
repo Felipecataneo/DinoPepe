@@ -47,7 +47,7 @@ Estrelas, moedas e recordes ficam só no aparelho. Limpar os dados do navegador 
 
 ## 5. Arrumar a casa
 
-* **Pico Gelado com o dedo** está bem mais difícil do que com o corpo. Precisa de ajuste.
+* **Pico Gelado com o dedo:** feito, falta testar no celular. O Dino agora segue o dedo.
 * **Testes dentro do repositório.** Hoje os jogadores simulados que conferem cada fase não ficam guardados com o jogo.
 * **Música por fase.** Hoje é a mesma faixa com filtros diferentes.
 
