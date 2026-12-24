@@ -18,6 +18,7 @@
    ========================================================================= */
 const CENTRO_FAIXA = 2.1, CE_ANDA = 0.076, CE_ENGATINHA = 0.036;
 const CE_CORPO = 0.86;          // com o corpo as corridas são mais lentas: mover-se inteiro leva mais tempo que mover o dedo
+const CE_PULO = 0.124, CE_LEVE = 0.42;       // e o pulo tem a mesma altura, mas dura ~50 quadros em vez de 38: perdoa quem pula cedo ou tarde
 const ct = { cozA: 0, cozB: 0, fim: 0, vel: 0, alerta: 0, baixo: false, luz: 1, raps: [], cena: '', cenaT: 0, ajuda: 0 };
 
 /* Filas como na Selva: da esquerda para a direita da tela, p = bloqueio, t = pule,
@@ -127,6 +128,10 @@ function centroTick() {
     }
     gameSpeed += (ct.vel * (cp.usa && !coz ? CE_CORPO : 1) - gameSpeed) * (coz ? 0.12 : 0.05);
     const x0 = sel.x, y0 = sel.y;
+    if (cp.usa && !coz) {
+        if (sel.vy === SELVA_PULO) sel.vy = CE_PULO;
+        if ((sel.y > 0 || sel.vy > 0) && !sel.meteoro && !(sel.vy < 0 && temPoder('planar'))) sel.vy += SELVA_G * CE_LEVE;
+    }
     // no fim da cozinha a trilha da esquerda é o freezer: a saída fica no meio e na direita
     if (mu.dist > ct.cozB - 8 && mu.dist < ct.cozB + 7 && sel.faixa > 0) sel.faixa = 0;
     corpo3D();
@@ -158,7 +163,7 @@ function centroTick() {
         if (o.cai && z < 25 && !o.caiu) { o.caiu = 1; noise({ dur: 0.25, vol: 0.1, filter: 900, filterEnd: 200 }); }
         if (o.caiu && o.caiu < 60) { o.caiu++; if (o.caiu === 24) { noise({ dur: 0.35, vol: 0.24, filter: 220 }); shakeMag = Math.max(shakeMag, 5); } }
         // com o corpo o aviso sai com o tempo de ver, reagir e a câmera perceber
-        if ((o.t === 't' || o.t === 'g') && z > 0 && !o.avisou && z < (cp.usa ? gameSpeed * (o.t === 't' ? 52 : 66) : 28)) {
+        if ((o.t === 't' || o.t === 'g') && z > 0 && !o.avisou && z < (cp.usa ? gameSpeed * (o.t === 't' ? 60 : 66) : 28)) {
             o.avisou = true;
             if (o.t === 'g') centroDica('desce', '⬇ ARRASTE PARA BAIXO', '⬇️ AGACHE!', 90);
             else centroDica('pula', '⬆ TOQUE PARA PULAR', '⬆️ PULE!', 90);
