@@ -234,8 +234,8 @@ Descida de snowboard que pode ser jogada **com o corpo**, pela câmera, ou com o
 
 | Movimento | Com o corpo | Com o dedo | Teclado |
 |---|---|---|---|
-| Virar | incline (reto = meio da pista) | arraste e segure | ← → |
-| Pular | pule | toque | ↑ ou espaço |
+| Virar | incline (reto = meio da pista) | arraste: o Dino segue o dedo | ← → |
+| Pular | pule | toque, ou puxe para cima | ↑ ou espaço |
 | Agachar | agache | arraste para baixo | ↓ |
 | Manobra no ar | levante os braços | toque no ar | ↑ no ar |
 | Jogar de novo | braços ao alto por 1 s | botão | Enter |
