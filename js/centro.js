@@ -208,9 +208,13 @@ function centroAlerta() {
 
 /* ---------------- os raptors ----------------
    Saguão:  cruza (vulto), balcao
-   Cozinha: ronda → (fareja) → fora ; pula = ataque de quem viu ; mira → carga (→ freezer)
+   Cozinha: ronda → (fareja) → fora ; pula = ataque de quem viu → sai ; mira → carga (→ freezer)
    Fuga:    atras ⇄ lado → bote → volta ; cerco ; foge */
 function rapMuda(r, e) { r.est = e; r.t = 0; }
+function rapSai(r) {
+    const l = Math.round((r.est === 'pula' ? r.x0 : r.x) / faixa3); rapMuda(r, 'sai');
+    r.x0 = r.x; r.x1 = (l !== sel.faixa ? l : sel.faixa ? 0 : -1) * faixa3;
+}
 function centroRaps() {
     ct.raps.forEach((r, i) => {
         if (r.est === 'fora') return;
@@ -230,13 +234,16 @@ function centroRaps() {
             if (r.fareja > 0 && r.z < 3.4) { r.fareja--; anda = 0; r.para = 1; if (r.fareja === 60) { noise({ dur: 0.3, vol: 0.09, filter: 1300, filterEnd: 500 }); selvaDica('fareja', '🤫 ELE ESTÁ FAREJANDO…', 70); } if (r.fareja === 25) noise({ dur: 0.25, vol: 0.08, filter: 1100, filterEnd: 500 }); } else r.para = 0;
             r.z -= anda + gameSpeed;
             if (anda && r.t % 26 === 0) tone({ freq: 2300, dur: 0.03, type: 'square', vol: 0.02 * clamp(1.3 - Math.abs(r.z) / 22, 0, 1) });        // garras no azulejo
-            if (Math.abs(r.z) < 1.25 && Math.abs(r.x - sel.x) < 1.05 && sel.y < 0.9) { selvaFerir(); raptorGrito(1.2); r.z = Math.min(r.z, -1.3); }
-            if (r.z < -9) { rapMuda(r, 'fora'); if (mu.inv <= 0) { score += 40; addCombo(); } }
+            if (Math.abs(r.z) < 1.25 && Math.abs(r.x - sel.x) < 1.05 && sel.y < 0.9) { selvaFerir(); raptorGrito(1.2); if (!gameOver) rapSai(r); }
+            if (r.est === 'ronda' && r.z < -9) { rapMuda(r, 'fora'); if (mu.inv <= 0) { score += 40; addCombo(); } }
         } else if (r.est === 'pula') {
             // salta a bancada em cima de quem ficou à vista
             const k = Math.min(1, r.t / 24); r.x = mix(r.x0, sel.x, k); r.z = mix(r.z0, 0.8, k); r.salto = Math.sin(k * Math.PI); r.y = r.salto * 1.4; yaw = Math.PI; boca = 1; baixo = 0;
-            if (r.t === 22) selvaFerir();
-            if (r.t > 24) { r.y = 0; r.salto = 0; r.z -= gameSpeed + 0.16; r.x += (Math.sign(r.x0 || 1) * faixa3 - r.x) * 0.1; if (r.z < -9) rapMuda(r, 'fora'); }
+            if (r.t >= 22) { selvaFerir(); if (!gameOver) rapSai(r); }
+        } else if (r.est === 'sai') {
+            // depois da batida: salta a bancada para o corredor do lado e some para trás
+            const k = Math.min(1, r.t / 16), k0 = Math.min(1, (r.t - 1) / 16); r.x += (r.x1 - r.x0) * (k - k0); r.salto = Math.sin(k * Math.PI); r.y = r.salto * 1.25; r.z -= gameSpeed + 0.17; yaw = Math.PI; boca = 0.8; baixo = 0; anda = 0.24;
+            if (r.z < -9) rapMuda(r, 'fora');
         } else if (r.est === 'mira') {
             // vem pelas costas: marca o corredor em que você está
             r.z = -10; if (r.t < 16) { r.l = sel.faixa; } r.x = r.l * faixa3; boca = 0.8;
@@ -269,7 +276,7 @@ function centroRaps() {
             if (r.t >= 11 && r.t <= 22 && r.alvo.some(centroPerto)) selvaFerir();
             if (r.t > 22) { r.y = 0; r.salto = 0; rapMuda(r, 'volta'); noise({ dur: 0.12, vol: 0.14, filter: 260 }); if (mu.inv <= 0 && !gameOver) { score += 25; addCombo(); } }
         } else if (r.est === 'volta') {
-            r.z -= 0.13; r.mira = false; anda = gameSpeed * 0.5; boca = 0.6; if (r.z < -10) rapMuda(r, 'atras');
+            r.z -= 0.13; r.x += (r.lado * 3.6 - r.x) * 0.07; r.mira = false; anda = gameSpeed * 0.5; boca = 0.6; if (r.z < -10) rapMuda(r, 'atras');
         } else if (r.est === 'cerco') {
             // rodeia o Dino encurralado, sem tirar os olhos dele
             const a = r.a0 + Math.sin(r.t * 0.016 + i) * 0.3, R = r.raio; r.x += (Math.sin(a) * R - r.x) * 0.06; r.z += (Math.cos(a) * R - r.z) * 0.06; yaw = Math.atan2(sel.x - r.x, -r.z); anda = 0.05; baixo = 0.75; boca = r.t % 60 < 24 ? 0.9 : 0.25;

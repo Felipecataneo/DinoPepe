@@ -192,6 +192,14 @@ Os controles são os da Selva: trocar de trilha, pular troncos e abaixar a cabe�
 * O retrovisor desenha a cena outra vez, quadro sim, quadro não. Em aparelho lento, a cada quatro.
 * Conferido com bots: vence sempre, com reação de até ~0,6 s.
 
+## 🗺️ Mapa da ilha
+
+O menu é uma ilha com as seis fases, todas abertas, e as estrelas de cada uma. Tocar num pino mostra a ficha da fase; tocar de novo, ou em **Jogar**, começa. O mapa abre na última fase jogada.
+
+Os modos originais (Correr, Nave e Fogo) ficam em **🕹️ Clássicos**, logo abaixo. Quando o desafio do dia é de um deles, a seção avisa.
+
+A ilha é um relevo pintado por código uma única vez (`js/mapa.js`), em fatias curtas para não travar o menu, com uma versão em pé e outra deitada.
+
 ## 🏛️ Centro de Visitantes (3D)
 
 Continuação do Parque Perdido, dentro do prédio abandonado.
@@ -207,7 +215,7 @@ Na cozinha:
 * O 👁️ enche quando um raptor vê o Dino de pé. Cheio, ele ataca. Panela no chão faz barulho e enche mais.
 * A cada derrota ali os raptors demoram mais para notar o Dino, para ninguém ficar preso.
 
-`js/centro.js` tem as regras e `js/centro3d.js` a cena; o motor é o da Selva. Conferido com bots: vence sempre, com reação de até ~0,6 s. Um bot que nunca se esconde também passa, depois de 2 a 5 derrotas.
+`js/centro.js` tem as regras e `js/centro3d.js` a cena; o motor é o da Selva. Conferido com bots: vence sempre, com reação de até ~0,6 s. Um bot que nunca se esconde também passa, depois de 3 ou 4 derrotas.
 
 ## 🏂 Pico Gelado (3D, com o corpo)
 
@@ -237,7 +245,7 @@ Three.js 0.188.0, recortada com `esbuild --bundle --minify --format=iife --globa
 
 ### Criar outro mundo
 
-O motor comum (percurso, checkpoint, moedas, estrelas, cartão no menu) está em `js/mundos.js`, com o contrato no topo do arquivo. Um mundo novo é um arquivo que se registra em `MUNDOS`, mais um tema em `js/temas.js`. Inclua o arquivo no `index.html` **e** na lista `CODE` do `sw.js`, senão ele não funciona offline.
+O motor comum (percurso, checkpoint, moedas, estrelas) está em `js/mundos.js`, com o contrato no topo do arquivo. Um mundo novo é um arquivo que se registra em `MUNDOS`, mais um tema em `js/temas.js` e uma linha em `MAPA_FASES` (`js/mapa.js`), com o lugar dele na ilha. Inclua o arquivo no `index.html` **e** na lista `CODE` do `sw.js`, senão ele não funciona offline.
 
 ## 🎨 Visual pintado
 

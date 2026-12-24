@@ -14,6 +14,11 @@ function uvMetro(g, s) {
 }
 const cilG = (r0, r1, h, x, y, z, n = 14) => new THREE.CylinderGeometry(r0, r1, h, n).translate(x, y, z);
 
+/* ---------------- silhuetas (murais do saguão e mapa da ilha) ---------------- */
+const silhueta = (k, pts) => { k.beginPath(); pts.forEach(([x, y], i) => i ? k.quadraticCurveTo(pts[i - 1][2] ?? (pts[i - 1][0] + x) / 2, pts[i - 1][3] ?? (pts[i - 1][1] + y) / 2, x, y) : k.moveTo(x, y)); k.closePath(); k.fill(); };
+const silLongo = (k, x, y, s) => { k.save(); k.translate(x, y); k.scale(s, Math.abs(s)); silhueta(k, [[-150, 6], [-70, -26], [-20, -44], [40, -34], [78, -96], [104, -128], [128, -124], [126, -114], [106, -112], [88, -70], [64, -8], [58, 40], [42, 40], [40, 4], [-22, 4], [-26, 40], [-42, 40], [-46, 0], [-84, -8]]); k.restore(); };
+const silRex = (k, x, y, s) => { k.save(); k.translate(x, y); k.scale(s, Math.abs(s)); silhueta(k, [[-130, -40], [-50, -58], [10, -66], [44, -92], [58, -112], [104, -104], [106, -92], [74, -88], [100, -80], [66, -74], [50, -44], [30, -26], [22, 4], [34, 34], [48, 42], [14, 42], [6, 14], [-12, 8], [-4, 40], [-30, 40], [-28, 0], [-44, -30]]); k.restore(); };
+
 /* ---------------- raptores caçadores ---------------- */
 function centroCacador() {
     if (BICHOS.cacador) return;
@@ -80,13 +85,10 @@ async function centroMontar3D(passo) {
     await passo(90);
 
     /* --- murais: a vida antes do prédio --- */
-    const bicho = (k, pts) => { k.beginPath(); pts.forEach(([x, y], i) => i ? k.quadraticCurveTo(pts[i - 1][2] ?? (pts[i - 1][0] + x) / 2, pts[i - 1][3] ?? (pts[i - 1][1] + y) / 2, x, y) : k.moveTo(x, y)); k.closePath(); k.fill(); };
-    const longo = (k, x, y, s) => { k.save(); k.translate(x, y); k.scale(s, Math.abs(s)); bicho(k, [[-150, 6], [-70, -26], [-20, -44], [40, -34], [78, -96], [104, -128], [128, -124], [126, -114], [106, -112], [88, -70], [64, -8], [58, 40], [42, 40], [40, 4], [-22, 4], [-26, 40], [-42, 40], [-46, 0], [-84, -8]]); k.restore(); };
-    const rexS = (k, x, y, s) => { k.save(); k.translate(x, y); k.scale(s, Math.abs(s)); bicho(k, [[-130, -40], [-50, -58], [10, -66], [44, -92], [58, -112], [104, -104], [106, -92], [74, -88], [100, -80], [66, -74], [50, -44], [30, -26], [22, 4], [34, 34], [48, 42], [14, 42], [6, 14], [-12, 8], [-4, 40], [-30, 40], [-28, 0], [-44, -30]]); k.restore(); };
     const mural = i => telaTex(512, 256, k => {
         const cs = [['#e9a25a', '#c4603a', '#4a2a2e'], ['#a9c6b4', '#5d8a7c', '#223a34'], ['#d9b46a', '#8d6a3c', '#352417']][i], c = k.createLinearGradient(0, 0, 0, 256); c.addColorStop(0, cs[1]); c.addColorStop(0.55, cs[0]); c.addColorStop(1, cs[1]); k.fillStyle = c; k.fillRect(0, 0, 512, 256);
         k.fillStyle = 'rgba(255,240,200,.8)'; k.beginPath(); k.arc(380 - i * 120, 84, 26, 0, 7); k.fill(); k.fillStyle = cs[1]; k.globalAlpha = 0.8; k.beginPath(); k.moveTo(0, 170); for (let x = 0; x <= 512; x += 32) k.lineTo(x, 150 - hash(x + i) * 50); k.lineTo(512, 256); k.lineTo(0, 256); k.fill(); k.globalAlpha = 1; k.fillStyle = cs[2];
-        if (i === 0) { longo(k, 160, 186, 0.95); longo(k, 372, 196, -0.7); } if (i === 1) { rexS(k, 200, 190, 1.25); longo(k, 420, 184, -0.55); } if (i === 2) { rexS(k, 110, 196, 0.6); rexS(k, 230, 200, 0.7); rexS(k, 392, 194, -0.95); }
+        if (i === 0) { silLongo(k, 160, 186, 0.95); silLongo(k, 372, 196, -0.7); } if (i === 1) { silRex(k, 200, 190, 1.25); silLongo(k, 420, 184, -0.55); } if (i === 2) { silRex(k, 110, 196, 0.6); silRex(k, 230, 200, 0.7); silRex(k, 392, 194, -0.95); }
         k.beginPath(); k.moveTo(0, 256); k.lineTo(0, 226); for (let x = 0; x <= 512; x += 12) k.lineTo(x, 224 - hash(x * 3 + i) * 22); k.lineTo(512, 256); k.fill();
         for (let q = 0; q < 70; q++) { k.fillStyle = `rgba(${q % 2 ? '28,24,16' : '210,196,160'},${0.05 + hash(q) * 0.12})`; k.beginPath(); k.ellipse(hash(q * 3) * 512, hash(q * 7) * 256, 6 + hash(q * 5) * 34, 3 + hash(q * 9) * 24, q, 0, 7); k.fill(); }
         k.strokeStyle = '#2b1d10'; k.lineWidth = 14; k.strokeRect(0, 0, 512, 256); });

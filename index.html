@@ -94,8 +94,18 @@
         </div>
         <input type="file" id="faceUpload" accept="image/*">
 
-        <div id="mundos"></div>
-        <div class="btn-row">
+        <div id="mapa">
+            <div class="mapa-ilha" id="mapaIlha">
+                <div class="mapa-topo"><b>Ilha Perdida</b><span id="mapaTotal"></span></div>
+            </div>
+            <div class="mapa-ficha" id="mapaFicha">
+                <div class="mf-txt"><b id="mfNome"></b><small id="mfInfo"></small><div id="mfMetas"></div></div>
+                <button class="btn" id="mapaJogar">Jogar</button>
+            </div>
+        </div>
+
+        <button id="classicosBtn" aria-expanded="false" aria-controls="classicos"><span>🕹️</span><span class="cl-t"><b>Clássicos</b><small>Os modos de quando o jogo começou</small></span><i>▾</i></button>
+        <div id="classicos" hidden>
             <button class="btn" id="startBtn">🦖 Correr</button>
             <button class="btn ship" id="startShipBtn">🚀 Modo Nave</button>
             <button class="btn fire" id="startFireBtn">🔥 Modo Fogo</button>
@@ -257,6 +267,7 @@
 <script src="js/parque3d.js"></script>
 <script src="js/centro.js"></script>
 <script src="js/centro3d.js"></script>
+<script src="js/mapa.js"></script>
 <script src="js/corpo.js"></script>
 <script src="js/neve.js"></script>
 <script src="js/neve3d.js"></script>
