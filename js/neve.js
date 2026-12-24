@@ -107,7 +107,7 @@ function nevePular() {
     // na rampa ou no ar, o segundo pulo é a manobra
     if (sel.y > 0.5 && ne.rampa) { neveManobra(); return; }
     if (sel.y > 0) { if (!sel.duplo && temPoder('triplo')) { sel.duplo = true; sel.vy = NE_PULO * 0.85; dblJumpSound(); } else sel.pedido = 10; return; }
-    sel.vy = NE_PULO; sel.abaixaT = 0; sel.segura = false; ne.noAr = 1;
+    sel.vy = NE_PULO; ne.adianta = 0; sel.abaixaT = 0; sel.segura = false; ne.noAr = 1;
     noise({ dur: 0.18, vol: 0.12, filter: 900, filterEnd: 2600 });
 }
 function neveManobra() {
@@ -126,7 +126,11 @@ function neveDirecao() {
 }
 function neveCorpo() {
     if (!ne.corpo) return;
-    if (cp.pulo && performance.now() - cp.pulo < 400) { cp.pulo = 0; nevePular(); }
+    if (cp.pulo && performance.now() - cp.pulo < 400) {
+        // o corpo já saiu do chão enquanto a imagem era lida: o salto recupera esse tempo nos primeiros quadros
+        const atraso = performance.now() - cp.pulo, chao = sel.y === 0; cp.pulo = 0; nevePular();
+        if (chao && sel.vy === NE_PULO) ne.adianta = Math.min(6, 2 + Math.round(atraso / 16.7));
+    }
     if (cp.agacha && sel.y <= 0.1) sel.abaixaT = 6;
     if (cp.bracos && (sel.y > 0.6 || ne.voo)) neveManobra();
 }
@@ -212,7 +216,7 @@ function neveAndar() {
         if (!ne.voando) { sel.abaixa *= 0.9; return; }
     }
     if (sel.y > 0 || sel.vy > 0) {
-        sel.y += sel.vy; sel.vy -= NE_G * (sel.vy < 0 && temPoder('planar') ? 0.55 : 1) * (ne.voo ? 0.72 : 1);
+        for (let n = Math.min(2, ne.adianta || 0); n >= 0; n--) { sel.y += sel.vy; sel.vy -= NE_G * (sel.vy < 0 && temPoder('planar') ? 0.55 : 1) * (ne.voo ? 0.72 : 1); if (n) ne.adianta--; }
         if (sel.y <= 0) nevePousar();
     }
     if (ne.girando) { ne.giro = Math.min(1, ne.giro + 1 / 34); if (ne.giro >= 1) { ne.giro = 0; ne.girando = 0; } }

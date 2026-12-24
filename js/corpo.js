@@ -10,7 +10,7 @@
 const cp = {
     ligado: false, pronto: false, erro: '', video: null, fluxo: null, w: null, ocupado: false, sessao: 0,
     base: null, amostras: [], dica: '', seguido: 0,         // calibração
-    visto: 0, pts: null, asp: 0.75, dir: 0, agacha: false, bracos: false, bracosT: 0, pulo: 0, dy: 0, armado: true, ms: 0, trava: null
+    visto: 0, pts: null, asp: 0.75, dir: 0, agacha: false, bracos: false, bracosT: 0, pulo: 0, puloT: 0, fundo: 0, sobeT: 0, dy: 0, armado: true, ms: 0, trava: null
 };
 const corpoEl = document.getElementById('corpo'), corpoTela = document.getElementById('corpoTela'), corpoCv = document.getElementById('corpoPontos');
 
@@ -61,18 +61,26 @@ async function corpoQuadro(v, k) {
     corpoMini.width = w; corpoMini.height = h;
     const c = corpoMini.getContext('2d', { willReadFrequently: true }); c.drawImage(v, 0, 0, w, h); return c.getImageData(0, 0, w, h);
 }
-// no máximo ~25 leituras por segundo, uma de cada vez
+// uma leitura de cada vez, assim que o quadro chega: cada espera aqui vira atraso no pulo.
+// Se o aparelho dá conta com folga, lê todos os quadros (30 por segundo); senão, até ~25
 async function corpoOlhar(s) {
-    let ult = -1, tAnt = 0;
+    const v = cp.video; let ult = -1, tAnt = 0, quadro = 0, tQuadro = -1e9, ultHora = 0, acorda = null;
+    if (v.requestVideoFrameCallback) {
+        const chegou = () => { if (s !== cp.sessao) return; quadro++; tQuadro = performance.now(); if (acorda) acorda(); v.requestVideoFrameCallback(chegou); };
+        v.requestVideoFrameCallback(chegou);
+    }
     while (s === cp.sessao) {
-        await new Promise(r => setTimeout(r, 12));
-        const v = cp.video, t = performance.now();
-        if (!cp.pronto || cp.ocupado || document.hidden || v.readyState < 2 || !v.videoWidth || v.currentTime === ult || t - tAnt < 38) continue;
-        ult = v.currentTime; tAnt = t; cp.ocupado = true;
+        const t = performance.now(), qual = t - tQuadro < 300 ? 'q' + quadro : v.currentTime, novo = qual !== ult;
+        if (!novo || !cp.pronto || cp.ocupado || document.hidden || v.readyState < 2 || !v.videoWidth || t - tAnt < (cp.ms < 22 ? 24 : 38)) {
+            await new Promise(r => { const f = setTimeout(r, 8); if (!novo) acorda = () => { clearTimeout(f); acorda = null; r(); }; });
+            continue;
+        }
+        ult = qual; tAnt = t; cp.ocupado = true;
+        const hora = ultHora = Math.max(ultHora + 1, qual === v.currentTime ? t : tQuadro);      // quando o quadro chegou, não quando foi lido
         try {
             const img = await corpoQuadro(v, 256 / Math.max(v.videoWidth, v.videoHeight));
             if (s !== cp.sessao) return;
-            cp.asp = v.videoWidth / v.videoHeight; cp.w.postMessage({ img, t }, img.close ? [img] : [img.data.buffer]);
+            cp.asp = v.videoWidth / v.videoHeight; cp.w.postMessage({ img, t: hora }, img.close ? [img] : [img.data.buffer]);
         } catch (e) { cp.ocupado = false; }
     }
 }
@@ -106,10 +114,14 @@ function corpoLer(pts, asp, t) {
     const m = Math.abs(lado), cru = m < 0.13 ? 0 : Math.sign(lado) * Math.min(1, (m - 0.13) / 0.72);
     cp.dir = sumiu ? cru : cp.dir + (cru - cp.dir) * 0.55;
     cp.agacha = dy > (cp.agacha ? 0.2 : 0.32);
-    // pulo: os ombros passam da altura normal. Levantar os braços também os sobe um pouco
-    const alto = cp.bracos ? -0.27 : -0.18;
-    if (cp.armado && dy < alto && cp.dy - dy > 0.02 && !sumiu) { cp.pulo = t; cp.armado = false; }
-    if (dy > -0.09) cp.armado = true;
+    // pulo: vale o impulso (ombros subindo rápido, a caminho de passar da altura normal), sem esperar o corpo chegar lá em cima.
+    // Quem ficou agachado e se levanta também sobe rápido, e braços erguidos puxam os ombros: nesses casos vale só a altura.
+    // O piso no tempo evita que dois quadros colados pareçam um movimento brusco
+    if (dy > 0.2) { cp.fundo = cp.fundo || t; cp.sobeT = t; } else if (t - cp.sobeT > 450) cp.fundo = 0;
+    const levanta = cp.fundo && cp.sobeT - cp.fundo > 420;
+    const alto = cp.bracos ? -0.27 : -0.18, vy = (dy - cp.dy) / Math.max(dt, 0.033), impulso = !cp.bracos && !levanta && vy < -1.2 && dy < 0.02 && dy + vy * 0.12 < -0.26;
+    if (cp.armado && !sumiu && (impulso || dy < alto && cp.dy - dy > 0.02)) { cp.pulo = cp.puloT = t; cp.armado = false; }
+    if (dy > -0.09 && t - cp.puloT > 350) cp.armado = true;
     cp.dy = dy;
     // acompanha devagar quem vai saindo do lugar
     if (m < 0.4) { B.x += (mx - B.x) * 0.012; B.incl += (incl - B.incl) * 0.012; }
@@ -126,7 +138,7 @@ function corpoCalibrar(q) {
     if (cp.seguido < 1 || A.length < 6) return;
     const med = k => A.reduce((s, v) => s + v[k], 0) / A.length;
     cp.base = { x: med('x'), y: med('y'), esc: med('esc'), incl: med('incl') };
-    Object.assign(cp, { dir: 0, agacha: false, pulo: 0, dy: 0, armado: true, amostras: [], seguido: 1 });
+    Object.assign(cp, { dir: 0, agacha: false, pulo: 0, fundo: 0, dy: 0, armado: true, amostras: [], seguido: 1 });
 }
 function corpoRecalibrar() { cp.base = null; cp.amostras = []; cp.seguido = 0; cp.dir = 0; cp.agacha = false; cp.pulo = 0; }
 const corpoSumiu = () => performance.now() - cp.visto > 1200;
