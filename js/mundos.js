@@ -278,17 +278,7 @@ function mundoTelaFinal() {
 }
 
 function renderMundos() {
-    const box = document.getElementById('mundos');
-    box.innerHTML = '';
-    Object.values(MUNDOS).forEach(m => {
-        const e = mundoEstrelas(m), bt = document.createElement('button');
-        bt.className = 'mundo ' + m.id;
-        const info = !e ? m.chamada : e === 7 ? '3 estrelas! Tudo conquistado' : 'Falta: ' + m.estrelas.filter((_, i) => !(e >> i & 1)).join(' · ');
-        bt.innerHTML = `<span class="vi">${m.icone}</span><span class="vt"><b>${m.nome}</b><small>${info}</small></span>` +
-            `<span class="vs">${[0, 1, 2].map(i => `<span class="${e >> i & 1 ? '' : 'off'}">⭐</span>`).join('')}</span>`;
-        bt.onclick = () => startMundo(m.id);
-        box.appendChild(bt);
-    });
+    mapaAtualizar();
     // devolve os textos da tela final aos outros modos
     document.getElementById('goTitle').textContent = 'Fim de jogo';
     document.getElementById('restartBtn').textContent = 'Jogar de novo';

@@ -49,6 +49,7 @@ const CODE = [
   "./js/selva3d.js",
   "./js/parque.js",
   "./js/parque3d.js",
+  "./js/mapa.js",
   "./js/centro.js",
   "./js/centro3d.js",
   "./js/lib/three.js",
