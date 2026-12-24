@@ -167,8 +167,8 @@ Valem na corrida, nos mundos e na Selva Real (`js/poderes.js`). Na nave e no Mod
 A fase realista, em 3D de verdade, com câmera atrás do Dino e três trilhas.
 
 1. **Trilha na Mata**: manhã de neblina, com pescoçudos entre as árvores
-2. **Tempestade**: escurece, chove, e um relâmpago mostra quem espreita
-3. **Caçada**: a câmera vira e o T-Rex vem atrás. Saia da trilha vermelha e pule a varrida
+2. **Tempestade**: por volta dos 15 s começa a chover, a câmera vira e o T-Rex vem atrás. Ele desiste e volta no meio do trecho
+3. **Caçada**: a perseguição final. Saia da trilha vermelha e pule a varrida
 
 Arraste para os lados para trocar de trilha, toque para pular e arraste para baixo para deslizar (no teclado, ← → ↑ ↓). A skin e o chapéu da loja aparecem no Dino.
 
@@ -176,7 +176,7 @@ Arraste para os lados para trocar de trilha, toque para pular e arraste para bai
 * Usa a Three.js (`js/lib/three.js`, ~144 KB comprimida), executada só ao abrir a fase. É a única biblioteca do jogo.
 * Em aparelho lento a resolução cai sozinha e, por último, a sombra desliga.
 
-Conferido com bots: com reação de até ~0,47 s vence sempre sem morrer; com ~0,6 s, vence com 0 a 9 mortes. Falta medir a fluidez num celular de verdade.
+Conferido com bots: com reação de até ~0,47 s vence sempre sem morrer; com ~0,6 s, vence com 0 a 2 mortes. Falta medir a fluidez num celular de verdade.
 
 ### Refazer o `js/lib/three.js`
 

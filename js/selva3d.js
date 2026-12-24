@@ -160,7 +160,7 @@ async function selvaCena(passo) {
     /* --- bichos --- */
     T3.rex = criarBicho('rex', uni3); T3.rex.mesh.visible = false; cena.add(T3.rex.mesh);
     await passo(82);
-    T3.gigantes = [[118, 9.6, -1.25], [205, -9.4, 1.35], [275, 9.8, -1.45]].map(([d, x, y], i) => { const g = criarBicho('gigante', uni3); g.d = d; g.mesh.position.x = x; g.mesh.rotation.y = y; g.f = i * 2.2; cena.add(g.mesh); return g; });
+    T3.gigantes = [[78, 9.6, -1.25], [128, -9.4, 1.35], [176, 9.8, -1.45]].map(([d, x, y], i) => { const g = criarBicho('gigante', uni3); g.d = d; g.mesh.position.x = x; g.mesh.rotation.y = y; g.f = i * 2.2; cena.add(g.mesh); return g; });
     T3.raptorPronto = false; sel.pronto = true;
     await passo(88);
 }
@@ -267,11 +267,11 @@ function selvaRender() {
     cam.position.set(sel.x * mix(0.62, 0.22, k) + Math.sin(ang) * R + tr() + k * 0.5, mix(pe ? 3.1 : 2.7, 1.35, k) + balanco + Math.sin(ang) * 0.8 + tr(), -Math.cos(ang) * R);
     cam.lookAt(sel.x * mix(0.72, 0.3, k), mix(pe ? 1.25 : 1.35, 2.15, k), mix(5, -3, k)); if (s) cam.rotation.z += tr() * 0.3;
     T3.ceu.position.copy(cam.position); T3.ceuU.dir.value.set(-0.35, 0.38, sel.cam > 0.5 ? -0.86 : 0.86).normalize();
+    selvaRitmo();           // antes de desenhar: trocar a resolução apaga a tela
     gl.render(cena, cam);
 
     document.getElementById('selvaFlash').style.opacity = clamp(flash * 0.6 + ra * 0.1, 0, 0.6);
     const av = document.getElementById('selvaAviso'); av.classList.toggle('on', sel.aviso > 0);
-    selvaRitmo();
 }
 /* Celular fraco: se os quadros demoram, baixa a resolução em degraus e, por
    último, desliga a sombra. Mede em janelas de 45 quadros,
