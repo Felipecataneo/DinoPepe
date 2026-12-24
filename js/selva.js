@@ -97,10 +97,11 @@ function selvaReiniciar() {
     mu.dist = mu.inicio[mu.ck];
     sel.obs = sel.obs.filter(o => o.d > mu.dist + 8);
     gameSpeed = baseGameSpeed = mundo.trechos[mu.trecho].vel;
-    Object.assign(sel, { faixa: 0, x: 0, y: 0, vy: 0, abaixa: 0, abaixaT: 0, segura: false, fase: 0, tropeco: 0, cam: 0, camAlvo: 0, aviso: 0, raio: 0, raioT: 220, fila: null, ensinou: sel.ensinou || {} });
+    Object.assign(sel, { faixa: 0, x: 0, y: 0, vy: 0, abaixa: 0, abaixaT: 0, segura: false, fase: 0, tropeco: 0, duplo: false, meteoro: false, pedido: 0, cam: 0, camAlvo: 0, aviso: 0, raio: 0, raioT: 220, fila: null, ensinou: sel.ensinou || {} });
     sel.chuva = sel.noite = mu.trecho >= 1 ? 1 : 0;
     sel.rex = { est: 'fora', t: 0, x: 0, z: -14, boca: 0, yaw: 0, baixo: 0, fase: 0, alvo: [], bote: 0, grito: 0 };
     if (mu.trecho === 2) selvaCacada();
+    poderesReiniciar();
     showPlayUI();
     document.getElementById('duckBtn').style.display = 'flex';
     roarBtn.style.display = 'none';
@@ -123,13 +124,21 @@ function selvaLado(dir) {
     if (f !== sel.faixa) { sel.faixa = f; noise({ dur: 0.12, vol: 0.06, filter: 900 }); }
 }
 function selvaPular() {
-    if (sel.y > 0 || gameOver) { sel.pedido = 9; return; }
+    if (gameOver) return;
+    if (sel.y > 0) {
+        if (!sel.duplo && temPoder('triplo')) { sel.duplo = true; sel.vy = SELVA_PULO * 0.85; sel.meteoro = false; dblJumpSound(); }
+        else sel.pedido = 9;
+        return;
+    }
     sel.vy = SELVA_PULO; sel.abaixaT = 0; sel.segura = false;
     noise({ dur: 0.16, vol: 0.1, filter: 700, filterEnd: 1800 });
 }
 function selvaAbaixar(segura) {
     sel.segura = segura; sel.abaixaT = 40;
-    if (sel.y > 0) sel.vy = Math.min(sel.vy, -0.16);
+    if (sel.y > 0) {
+        sel.vy = Math.min(sel.vy, -0.16);
+        if (sel.y > 0.35 && temPoder('meteoro')) { sel.meteoro = true; sel.vy = -0.26; dashSound(); }
+    }
     noise({ dur: 0.25, vol: 0.08, filter: 500 });
 }
 
@@ -143,13 +152,14 @@ function selvaTick() {
     mu.dist += gameSpeed;
     sel.fase += gameSpeed * 1.02;
     if (mu.inv > 0) mu.inv--;
+    cascaTick();
     if (sel.tropeco > 0) sel.tropeco--;
 
     // corpo
     sel.x += clamp(sel.faixa * SELVA_FAIXA - sel.x, -0.15, 0.15);
     if (sel.y > 0 || sel.vy > 0) {
-        sel.y += sel.vy; sel.vy -= SELVA_G;
-        if (sel.y <= 0) { sel.y = 0; sel.vy = 0; landSound(0.5); shakeMag = Math.max(shakeMag, 1.5); if (sel.pedido > 0) selvaPular(); }
+        sel.y += sel.vy; sel.vy -= SELVA_G * (sel.vy < 0 && !sel.meteoro && temPoder('planar') ? 0.45 : 1);
+        if (sel.y <= 0) { sel.y = 0; sel.vy = 0; sel.duplo = false; if (sel.meteoro) selvaImpacto(); landSound(0.5); shakeMag = Math.max(shakeMag, 1.5); if (sel.pedido > 0) selvaPular(); }
     }
     if (sel.pedido > 0) sel.pedido--;
     if (sel.abaixaT > 0) sel.abaixaT--;
@@ -187,8 +197,10 @@ function selvaTick() {
     sel.obs = sel.obs.filter(o => o.d - mu.dist > -45);
 
     // âmbar
+    const ima = temPoder('ima');
     for (const m of sel.ambar) {
         const z = m.d - mu.dist;
+        if (ima && z < 7 && z > -0.8) { m.l += (sel.x / SELVA_FAIXA - m.l) * 0.2; m.h += (sel.y + 0.8 - m.h) * 0.2; }
         if (mu.pegas.has(m.i) || Math.abs(z) > 0.8 || !pertoF(m.l)) continue;
         if (Math.abs(m.h - sel.y - (sel.abaixa > 0.5 ? 0.45 : 0.8)) > 0.85) continue;
         mu.pegas.add(m.i);
@@ -206,13 +218,23 @@ function selvaTick() {
     score += 0.1;
     checarDesafio();
 }
+// meteoro: racha as pedras e troncos logo à frente, em todas as trilhas
+function selvaImpacto() {
+    sel.meteoro = false; boomSound(); shakeMag = 14; flash = Math.max(flash, 0.2);
+    const n = sel.obs.length;
+    sel.obs = sel.obs.filter(o => o.t === 'g' || o.d - mu.dist < -1.2 || o.d - mu.dist > 9);
+    for (let i = sel.obs.length; i < n; i++) { score += 25; addCombo(); }
+    if (sel.obs.length < n) { killSound(); selvaAviso('☄️ QUEBROU!', 40); }
+}
 function selvaRaio(prox) {
     sel.raio = 1; sel.raioT = prox;
     noise({ dur: 1.9, vol: 0.3, filter: 900, filterEnd: 90, delay: 0.25 });
 }
 function selvaFerir() {
     if (mu.inv > 0 || mu.venceu || gameOver) return;
-    mu.inv = MUNDO_INV; combo = 0; mu.vidas--; sel.tropeco = 34;
+    mu.inv = MUNDO_INV;
+    if (cascaSegura()) return;
+    combo = 0; mu.vidas--; sel.tropeco = 34;
     hitSound(); shakeMag = 11; hitStop = 5; flash = 0.35;
     if (mu.vidas <= 0) endGame();
 }

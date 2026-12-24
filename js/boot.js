@@ -3,6 +3,8 @@
    ========================================================================= */
 renderPerfis();
 renderMundos();
+conferirSecreta();
+selosNovo();
 renderDesafio();
 resize();
 window.addEventListener("resize", resize);

@@ -22,6 +22,7 @@ const dino = {
     vy: 0, jumping: false, doubleJumped: false,
     runPhase: 0, blink: 0, blinkTimer: 120,
     duck: 0, ducking: false, impulso: false,
+    terceiro: false, planando: false, meteoro: false, gelo: 0,      // poderes.js
     chao: 0,          // altura do piso sob os pés (Infinity = buraco)
     squash: 0, rot: 0, dying: false,
     trail: [],
@@ -65,9 +66,16 @@ const dino = {
         this.duck += (alvoDuck - this.duck) * 0.35;
         if (this.duck < 0.01) this.duck = 0;
         if (this.ducking && this.jumping && this.vy < 8) this.vy += 1.1;
+        // meteoro só com altura de sobra e chão embaixo: arrastar para agachar não dispara
+        const alto = this.chao - this.y - this.h;
+        if (this.ducking && this.jumping && !this.meteoro && alto > 50 && alto < 900 && temPoder('meteoro')) { this.meteoro = true; dashSound(); }
+        if (this.meteoro) this.vy = Math.max(this.vy, 15);
+        cascaTick();
 
         const rising = this.vy < 0;
         this.vy += rising ? GRAVITY_UP : GRAVITY_DOWN;
+        this.planando = !rising && jumpHeld && this.jumping && !this.ducking && temPoder('planar');
+        if (this.planando) this.vy = Math.min(this.vy, 2.6);
         // pulo variável: soltar cedo corta a subida
         if (!rising) this.impulso = false;
         if (rising && !jumpHeld && !this.impulso && this.vy < JUMP_FORCE * JUMP_CUT) this.vy = JUMP_FORCE * JUMP_CUT;
@@ -89,6 +97,8 @@ const dino = {
             this.vy = 0;
             this.jumping = false;
             this.doubleJumped = false;
+            this.terceiro = false;
+            if (this.meteoro) impactoMeteoro();
             coyote = COYOTE_FRAMES;
             if (jumpBuffer > 0) { jumpBuffer = 0; this.doJump(false); }
             if (gameStarted) {
@@ -328,6 +338,7 @@ const dino = {
     },
 
     draw() {
+        brilhoIma();
         const feetY = this.y + this.h;
         const piso = gameMode === 'mundo' ? this.chao : groundY;
         const above = clamp(piso - feetY, 0, 200);
@@ -369,6 +380,7 @@ const dino = {
         ctx.translate(-(this.x + this.w / 2), -feetY);
 
         this.body(1, null);
+        desenharPoder(this);
 
         ctx.restore();
 

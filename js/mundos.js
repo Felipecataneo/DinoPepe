@@ -111,6 +111,7 @@ function mundoReiniciar() {
     dino.vy = 0; dino.jumping = false; dino.doubleJumped = false; dino.dying = false; dino.impulso = false;
     dino.ducking = false; dino.duck = 0; dino.rot = 0; dino.squash = 0; dino.trail = [];
 
+    poderesReiniciar();
     showPlayUI();
     document.getElementById('duckBtn').style.display = 'flex';
     roarBtn.style.display = 'none';
@@ -123,11 +124,13 @@ function mundoDano(porLiquido) {
     if (mu.fim || mu.venceu) return;
     if (mu.inv <= 0) {
         mu.inv = MUNDO_INV;
-        combo = 0;
-        hitSound();
-        shakeMag = Math.max(shakeMag, 9); hitStop = 5; flash = Math.max(flash, 0.3);
-        mundo.ferir();
-        if (gameOver) return;
+        if (!cascaSegura()) {
+            combo = 0;
+            hitSound();
+            shakeMag = Math.max(shakeMag, 9); hitStop = 5; flash = Math.max(flash, 0.3);
+            mundo.ferir();
+            if (gameOver) return;
+        }
     }
     if (porLiquido) {
         // o líquido "cospe" o Dino para cima, com pulo duplo de volta para se salvar
@@ -196,6 +199,7 @@ function mundoEntidades(b) {
         const cx = tipo.caixa(e, falta);
         if (cx && bate(b, cx[0], cx[1], cx[2], cx[3])) {
             if (tipo.toque) { e.usado = true; tipo.toque(e); }
+            else if (dino.meteoro && QUEBRA.has(e.tipo)) quebrarEnte(e, cx);
             else if (mu.inv <= 0) { e.bateu = true; mundoDano(false); }
         } else if (!e.passou && falta < -40) {
             e.passou = true;
@@ -206,8 +210,13 @@ function mundoEntidades(b) {
 }
 
 function mundoMoedas(b) {
+    const ima = temPoder('ima');
     mu.moedas.forEach(m => {
         if (mu.pegas.has(m.i)) return;
+        if (ima) {
+            const dx = b.x + 4 - vx(m.x) - 14, dy = b.y + 12 - (groundY - m.h - 10);
+            if (Math.hypot(dx, dy) < IMA_RAIO) { m.x += gameSpeed + dx * 0.16; m.h -= dy * 0.16; }
+        }
         const x = vx(m.x) + 14, y = groundY - m.h - 10;
         if (x > VW + 40 || x < -40 || !bate(b, x - 3, y - 3, 26, 26)) return;
         mu.pegas.add(m.i);
@@ -252,6 +261,7 @@ function mundoVencer(bonus) {
     mu.novas = ganhou;
     localStorage.setItem(K(mundo.estrelasKey), mundoEstrelas(mundo) | ganhou);
     unlockAchievement(mundo.id);
+    conferirSecreta();
     phaseSound();
     showPhaseText(mundo.icone + ' ' + mundo.vitoria.toUpperCase());
     gameOver = true;
@@ -286,7 +296,7 @@ function renderMundos() {
 }
 
 function drawMundoBar() {
-    const html = mundo.barra(Math.floor(mu.dist / mu.inicio[2] * 100));
+    const html = mundo.barra(Math.floor(mu.dist / mu.inicio[2] * 100)) + hudPoder();
     const bar = document.getElementById('powerupBar');
     if (mu.html !== html || !bar.firstChild) { mu.html = html; bar.innerHTML = html; }
 }

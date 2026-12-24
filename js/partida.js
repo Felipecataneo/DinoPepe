@@ -84,6 +84,7 @@ function resetGame() {
     dino.squash = 0;
     dino.trail = [];
     jumpBuffer = 0; coyote = 0; jumpHeld = false;
+    poderesReiniciar();
 
     document.getElementById("gameOverScreen").style.display = "none";
     document.getElementById("tutorialScreen").style.display = "none";

@@ -15,7 +15,7 @@
  *     segundo plano — são grandes e raramente mudam.
  */
 
-const VERSION = "v9";
+const VERSION = "v10";
 const HTML_CACHE = `dinopepe-html-${VERSION}`;
 const ASSET_CACHE = `dinopepe-assets-${VERSION}`;
 
@@ -26,6 +26,7 @@ const CODE = [
   "./js/base.js",
   "./js/audio.js",
   "./js/progresso.js",
+  "./js/poderes.js",
   "./js/loja.js",
   "./js/cores.js",
   "./js/temas.js",

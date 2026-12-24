@@ -149,6 +149,19 @@ Tem checkpoint entre os trechos e 3 estrelas, como o Vulcão.
 Conferido com bots: com tempo perfeito é vencível sem dano em 4 tamanhos de tela. Com atraso de
 reação sorteado até ~0,27s ele termina (0 a 1 morte); até ~0,37s, não venceu a fuga no tempo do teste.
 
+## ⚡ Poderes das skins
+
+Valem na corrida, nos mundos e na Selva Real (`js/poderes.js`). Na nave e no Modo Fogo a skin é só visual.
+
+| Skin | Poder |
+| --- | --- |
+| Golden Dino | Ímã: moedas próximas vêm até o Dino |
+| Shadow Beast | Pulo triplo (na Selva, pulo duplo) |
+| Neon Cyber | Planar: segurar o pulo (na Selva, cai mais devagar) |
+| Lava Monster | Meteoro: agachar no ar quebra obstáculos no chão |
+| Ice King | Casca: aguenta uma batida e volta em 20 s |
+| Filhote de T-Rex | Secreta: pulo triplo e planar, ao juntar 6 das 9 estrelas |
+
 ## 🌿 Selva Real (3D)
 
 A fase realista, em 3D de verdade, com câmera atrás do Dino e três trilhas.

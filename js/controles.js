@@ -12,7 +12,8 @@ function pressJump() {
     if (dino.ducking && !dino.jumping) return;
     jumpHeld = true;
     if (!dino.jumping || coyote > 0) dino.doJump(false);
-    else if (!dino.doubleJumped) dino.doJump(true);
+    else if (!dino.doubleJumped) { dino.doJump(true); dino.terceiro = temPoder('triplo'); }
+    else if (dino.terceiro) { dino.terceiro = false; dino.doJump(true); }
     else jumpBuffer = BUFFER_FRAMES;
 }
 function releaseJump() { jumpHeld = false; ship.thrust = false; }

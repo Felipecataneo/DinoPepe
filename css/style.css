@@ -472,6 +472,10 @@ canvas { display: block; position: fixed; top: 0; left: 0; cursor: pointer; }
     border: 2px solid;
     box-shadow: inset 0 -8px 14px rgba(0,0,0,.35);
 }
+.si-swatch { display: grid; place-items: center; font-size: 17px; }
+.si-desc b { color: var(--txt); display: block; }
+#openShopFromStart, #openShopFromOver { position: relative; }
+.novo::after { content: 'NOVO'; position: absolute; top: -7px; right: -5px; padding: 2px 6px; border-radius: 999px; background: #ff3d5a; color: #fff; font: 900 9px var(--ui); letter-spacing: .5px; }
 .si-name { font-size: 11px; font-weight: 700; line-height: 1.25; margin-bottom: 7px; }
 .si-price {
     display: inline-flex; align-items: center; gap: 3px;
