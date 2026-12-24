@@ -160,7 +160,7 @@ let lastAcceleration = { x: 0, y: 0, z: 0 };
 
 if (window.DeviceOrientationEvent) {
     window.addEventListener("deviceorientation", e => {
-        if (!gameStarted || gameOver || gamePaused || (gameMode === 'real' && mundo.semSensor)) return;
+        if (!gameStarted || gameOver || gamePaused || (gameMode === 'real' && (mundo.semSensor || cp.ligado))) return;
         if (e.beta === null) return;
         orientationSupported = true;
         const now = Date.now();
@@ -176,7 +176,7 @@ if (window.DeviceOrientationEvent) {
 }
 
 window.addEventListener("devicemotion", e => {
-    if (orientationSupported || !gameStarted || gameOver || gamePaused || (gameMode === 'real' && mundo.semSensor)) return;
+    if (orientationSupported || !gameStarted || gameOver || gamePaused || (gameMode === 'real' && (mundo.semSensor || cp.ligado))) return;
     if (!e.accelerationIncludingGravity) return;
     const acc = e.accelerationIncludingGravity;
     const now = Date.now();

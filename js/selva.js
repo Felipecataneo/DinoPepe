@@ -65,7 +65,7 @@ function iniciarSelva() { return abrir3D(MUNDOS.selva); }
 async function abrir3D(m) {
     if (sel.carregando) return;
     unlockAudio();
-    if (!m.semSensor && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {});
+    if (!m.semSensor && !cp.ligado && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {});
     sel.carregando = true;
     const tela = document.getElementById('selvaLoad'), barra = document.getElementById('selvaPct');
     tela.querySelector('b').textContent = m.icone + ' ' + m.nome;

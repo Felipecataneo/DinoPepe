@@ -251,7 +251,7 @@ function centroRender() {
     T3.poU.a.value = 0.75 * (1 - k * 0.6); T3.po.visible = true; T3.poU.px.value = T3.escala * window.innerHeight / 700;
 
     // esteira: o bloco é escolhido pelo ponto do percurso
-    [...P.sag, ...P.coz].forEach(g => { g.visible = false; }); const k0 = Math.max(0, Math.floor((d - 13 - 55 * sel.cam) / BLOCO));
+    [...P.sag, ...P.coz].forEach(g => { g.visible = false; }); const k0 = Math.max(-1, Math.floor((d - 13 - 55 * sel.cam) / BLOCO));
     for (let i = 0; i < N_BLOCOS; i++) { const q = k0 + i, d0 = q * BLOCO; if (d0 >= ct.fim) break; const g = (d0 >= ct.cozA && d0 < ct.cozB ? P.coz : P.sag)[((q % N_BLOCOS) + N_BLOCOS) % N_BLOCOS]; g.visible = true; g.position.z = d0 + BLOCO / 2 - d; sombraPerto(g); }
     const poe = (g, em, a = 95, tras = -14) => { const z = em - d; g.position.z = z; g.visible = z < a && z > tras; };
     poe(P.p1, ct.cozA); poe(P.p2, ct.cozB, 95, -14 - 60 * sel.cam); poe(P.fora, ct.fim, 95, -40); poe(P.esq, 105, 90, -16); poe(P.rombo, ct.buraco || -999, 60, -20); P.rombo.visible = P.rombo.visible && ct.rombo > 0;

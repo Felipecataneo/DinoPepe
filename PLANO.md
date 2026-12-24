@@ -8,7 +8,7 @@ A câmera já reconhece quatro movimentos: inclinar, agachar, pular e levantar o
 
 | Fase | Vale a pena? | Por quê |
 | --- | --- | --- |
-| 🏛️ Centro | **Sim, é a primeira** | Agachar de verdade para se esconder do raptor. É a melhor combinação do jogo, e a cozinha é lenta |
+| 🏛️ Centro | **Feito, falta testar no celular** | Agachar de verdade para se esconder do raptor. É a melhor combinação do jogo, e a cozinha é lenta |
 | 🌿 Selva | **Sim** | Inclinar troca de trilha, pular e agachar são os mesmos comandos |
 | 🚙 Parque | Sim, depois da Selva | Inclinar dirige o jipe. Aproveita quase tudo da Selva |
 | 🏂 Pico | Já tem | |
@@ -16,6 +16,8 @@ A câmera já reconhece quatro movimentos: inclinar, agachar, pular e levantar o
 | 🕹️ Clássicos | **Não** | Ficam como eram; é a graça deles |
 
 Risco: são 2 minutos pulando e agachando. Pode cansar, e só dá para saber jogando. Por isso começa por uma fase só.
+
+Antes de levar a câmera para a Selva, ver no Centro: ele cansa? A trilha troca sozinha quando ele se agacha? O aviso de pular chega a tempo?
 
 ## 2. Chefões
 
