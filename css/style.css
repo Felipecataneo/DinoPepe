@@ -763,3 +763,6 @@ body.cinematic #duckBtn { opacity: 0; pointer-events: none; }
     /* deitado, o botão da esquerda ficava em cima do Dino */
     #duckBtn { left: auto; right: calc(16px + env(safe-area-inset-right, 0px)); }
 }
+
+/* desfocar o que está atrás do placar obriga o celular a reprocessar o 3D a cada quadro */
+.em3d *, .em3d *::before, .em3d *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

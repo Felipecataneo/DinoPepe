@@ -85,7 +85,7 @@ async function abrir3D(m) {
         mu.ck = 0; mu.venceu = false;
         selvaMostrar(true);
         mundo.reiniciar();
-        gamePaused = true; T3.gl.compile(T3.cena, T3.cam); mundo.render(); await passo(100); gamePaused = false;
+        gamePaused = true; mundo.render(); aquecer3D(); mundo.render(); await passo(100); gamePaused = false;
     } catch (e) {
         console.error(e);
         selvaMostrar(false);
@@ -95,7 +95,7 @@ async function abrir3D(m) {
     tela.style.display = 'none';
     sel.carregando = false;
 }
-function selvaMostrar(v) { selvaEl.style.display = v ? 'block' : 'none'; selvaEl.classList.toggle('parque', v && mundo.id === 'parque'); if (!v) selvaSilencio(); }
+function selvaMostrar(v) { selvaEl.style.display = v ? 'block' : 'none'; selvaEl.classList.toggle('parque', v && mundo.id === 'parque'); document.body.classList.toggle('em3d', v); if (!v) selvaSilencio(); }
 function selvaSilencio() { selvaChuvaSom(0); motorSom(0); }
 
 // o que toda fase 3D zera ao começar ou voltar do checkpoint

@@ -40,7 +40,7 @@ function vento(m, forca, extra) {       // balanço das folhas no vértice, bara
 async function selvaCena(passo) {
     const gl = new THREE.WebGLRenderer({ canvas: document.getElementById('game3d'), antialias: true, powerPreference: 'high-performance' });
     gl.toneMapping = THREE.ACESFilmicToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
-    T3.gl = gl; T3.escala = Math.min(window.devicePixelRatio || 1, 1.6);
+    T3.sombra = true; T3.gl = gl; T3.escala = Math.min(window.devicePixelRatio || 1, 1.6);
     gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); sel.pronto = false; T3.raptor = null; if (gameMode === 'real') { goMenu(); toast('O 3D foi interrompido pelo aparelho'); } });
     const cena = T3.cena = new THREE.Scene(), cam = T3.cam = new THREE.PerspectiveCamera(60, 1, 0.1, 130);
     cena.fog = new THREE.FogExp2('#b9c4a4', 0.024);
@@ -251,7 +251,7 @@ function selvaRender() {
     T3.folhas.forEach(m => misturar(m.color, '#ffffff', '#7d8c94', n));
 
     // esteira da mata
-    T3.blocos.forEach((g, i) => { const L = BLOCO * N_BLOCOS; g.position.z = (((i * BLOCO - mu.dist) % L) + L + 45) % L - 45 + BLOCO / 2; });
+    T3.blocos.forEach((g, i) => { const L = BLOCO * N_BLOCOS; g.position.z = (((i * BLOCO - mu.dist) % L) + L + 45) % L - 45 + BLOCO / 2; sombraPerto(g); });
     for (const k in T3.pecas) T3.pecas[k].forEach(m => { m.visible = false; });
     const uso = { p: 0, t: 0, g: 0 };
     sel.obs.forEach(o => {
@@ -284,14 +284,37 @@ function selvaRender() {
 }
 /* Celular fraco: se os quadros demoram, baixa a resolução em degraus e, por
    último, desliga a sombra. Mede em janelas de 45 quadros,
-   ou de 1,5 s quando está tão lento que 45 quadros demorariam demais. */
-let ritmoT = 0, ritmoN = 0, ritmoS = 0;
+   ou de 1,5 s quando está tão lento que 45 quadros demorariam demais.
+   Vale a mediana: um engasgo solto não derruba a qualidade. */
+let ritmoT = 0, ritmoS = 0, ritmoIni = 0, ritmoEsc = 0, ritmoFixo = false;
+const ritmoD = [];
 function selvaRitmo() {
     const t = performance.now(), d = t - ritmoT; ritmoT = t;
-    if (d > 1500 || gamePaused || gameOver) { ritmoN = ritmoS = 0; return; }
-    ritmoS += d; if (++ritmoN < 45 && (ritmoS < 1500 || ritmoN < 4)) return;
-    const m = ritmoS / ritmoN; ritmoN = ritmoS = 0;
+    if (ritmoFixo) return;
+    if (d > 1500 || gamePaused || gameOver) { ritmoD.length = ritmoS = 0; return; }
+    ritmoS += d; if (ritmoD.push(d) < 45 && (ritmoS < 1500 || ritmoD.length < 4)) return;
+    const m = ritmoD.sort((a, b) => a - b)[ritmoD.length >> 1]; ritmoD.length = ritmoS = 0;
     if (m < 21) return;
+    if (!ritmoIni) { ritmoIni = m; ritmoEsc = T3.escala; }
     if (T3.escala > 0.75) { T3.escala = Math.max(0.7, T3.escala - 0.25); selvaTamanho(); }
-    else if (T3.sol.castShadow) T3.sol.castShadow = false;
+    else if (T3.sombra) { T3.sombra = T3.gl.shadowMap.autoUpdate = false; T3.sol.shadow.intensity = 0; }     // desligar castShadow recompilaria todos os shaders
+    else if (Math.abs(m - ritmoIni) < 2) {
+        // nada adiantou: é o aparelho que limita os quadros (modo de pouca energia). Devolve a qualidade
+        ritmoFixo = true; T3.escala = ritmoEsc; T3.sombra = T3.gl.shadowMap.autoUpdate = true; T3.sol.shadow.intensity = 1; selvaTamanho();
+    } else ritmoFixo = true;
+}
+// só quem está perto da câmera de sombra precisa ser desenhado nela
+function sombraPerto(g) {
+    const v = Math.abs(g.position.z - 3) < BLOCO / 2 + 16; if (g.perto === v) return; g.perto = v;
+    g.traverse(m => { if (m.isMesh) { if (m.fazSombra === undefined) m.fazSombra = m.castShadow; m.castShadow = v && m.fazSombra; } });
+}
+/* Desenha tudo uma vez ainda na tela de carregamento, inclusive o que só aparece
+   depois. Sem isto cada novidade compila e sobe para a placa no meio da corrida. */
+function aquecer3D() {
+    const outro = mundo.id === 'parque' ? [...T3.blocos, ...T3.perigo, ...Object.values(T3.pecas).flat()] : T3.pq ? [T3.pq.grupo] : [], volta = [];
+    const mexe = o => { if (outro.includes(o)) return; if (!o.isLight) { volta.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } o.children.forEach(mexe); };
+    T3.cena.children.forEach(mexe); const q = T3.gotas.count; T3.gotas.count = 44;
+    T3.gl.render(T3.cena, T3.cam);
+    if (mundo.id === 'parque') { T3.gl.setRenderTarget(T3.pq.rt); T3.gl.render(T3.cena, T3.pq.camE); T3.gl.setRenderTarget(null); T3.gl.render(T3.pq.hud, T3.pq.camH); }
+    T3.gotas.count = q; volta.forEach(([o, v, f]) => { o.visible = v; o.frustumCulled = f; });
 }
