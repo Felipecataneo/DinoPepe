@@ -36,6 +36,7 @@ function resetGame() {
     document.getElementById("pauseScreen").style.display = "none";
     if (gameMode === 'fire') { resetFire(); return; }
     if (gameMode === 'mundo') { mundoReiniciar(); return; }
+    if (gameMode === 'real') { selvaReiniciar(); return; }
     if (sessionMode === 'run' && gameMode === 'ship') { gameMode = 'run'; endCutscene(); }
     if (gameMode === 'ship') {
         gameOver = false; gameStarted = true; gamePaused = false;
@@ -100,6 +101,7 @@ document.getElementById("restartBtn").onclick = resetGame;
 function goMenu() {
     gameStarted = false; gameOver = false; gamePaused = false; endCutscene();
     gameMode = 'run'; sessionMode = 'run';
+    selvaMostrar(false);
     document.getElementById("gameOverScreen").style.display = "none";
     document.getElementById("pauseScreen").style.display = "none";
     document.getElementById("tutorialScreen").style.display = "flex";
@@ -139,7 +141,7 @@ function setPaused(v) {
     pauseScreen.style.display = v ? "flex" : "none";
     if (v) {
         document.getElementById("pauseScore").textContent = Math.floor(score).toLocaleString('pt-BR');
-        dino.ducking = false; jumpHeld = false; ship.thrust = false; fire.aiming = false;
+        dino.ducking = false; sel.segura = false; selvaChuvaSom(0); jumpHeld = false; ship.thrust = false; fire.aiming = false;
         bgMusic.pause();
     } else if (soundEnabled) bgMusic.play().catch(() => {});
 }

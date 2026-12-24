@@ -70,6 +70,7 @@ function mundoPiso(pesAntes) {
 
 /* ---------------- começo / checkpoint ---------------- */
 function startMundo(id) {
+    if (MUNDOS[id].iniciar) { MUNDOS[id].iniciar(); return; }     // a Selva tem motor próprio, em 3D
     unlockAudio();
     mundo = MUNDOS[id];
     gameMode = 'mundo'; sessionMode = 'mundo';

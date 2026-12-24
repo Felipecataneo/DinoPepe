@@ -48,6 +48,7 @@ function resize() {
     // o Dino boiando no ar
     if (!gameStarted || !dino.jumping) dino.y = groundY - dino.h;
     else dino.y += groundY - oldGroundY;
+    if (gameMode === 'real') selvaTamanho();
     if (gameMode === 'fire') fireLayout();
     else if (modoCorrida()) dino.x = dinoCasa();
 }

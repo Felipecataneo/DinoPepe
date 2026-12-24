@@ -8,6 +8,7 @@ function pressJump() {
     // no Modo Fogo o "pulo" (espaço, ou balançar o celular) é o rugido
     if (gameMode === 'fire') { tryRoar(); return; }
     if (gameMode === 'ship') { ship.thrust = true; return; }
+    if (gameMode === 'real') { selvaPular(); return; }
     if (dino.ducking && !dino.jumping) return;
     jumpHeld = true;
     if (!dino.jumping || coyote > 0) dino.doJump(false);
@@ -44,6 +45,11 @@ document.addEventListener("keydown", e => {
     if (e.code === 'KeyP' || e.code === 'Escape') setPaused(!gamePaused);
     else if (enter && gamePaused) setPaused(false);
 });
+document.addEventListener("keydown", e => {
+    if (gameMode !== 'real' || e.repeat || digitando(e)) return;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') selvaLado(-1);
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') selvaLado(1);
+});
 document.addEventListener("keyup", e => {
     if (e.code === "Space" || e.code === "ArrowUp") releaseJump();
     if (e.code === "ArrowDown" || e.code === "KeyS") setDuck(false);
@@ -54,6 +60,7 @@ document.addEventListener("keydown", e => {
 });
 
 function setDuck(v) {
+    if (gameMode === 'real') { if (v && !gameOver && !gamePaused) selvaAbaixar(true); else sel.segura = false; return; }
     if (!modoCorrida() || gameOver || gamePaused || !gameStarted) { dino.ducking = false; return; }
     dino.ducking = v;
     if (v) { jumpHeld = false; jumpBuffer = 0; }
@@ -76,7 +83,7 @@ window.addEventListener("mouseup", () => { releaseJump(); fireUp(); });
    ao chão fica visível. O botão ⬇ continua valendo para quem preferir. */
 const SWIPE_DIST = 34;      // px para baixo
 const SWIPE_MS = 260;       // janela para o arrasto contar
-let swipeY = 0, swipeT = 0, swipeAtivo = false, swipeDucked = false;
+let swipeX = 0, swipeY = 0, swipeT = 0, swipeAtivo = false, swipeDucked = false;
 
 canvas.addEventListener("touchstart", e => {
     e.preventDefault();
@@ -86,6 +93,9 @@ canvas.addEventListener("touchstart", e => {
     if (gameMode === 'fire') { fireDown(t.clientX, t.clientY); return; }
     swipeAtivo = true;
     swipeDucked = false;
+    swipeX = t.clientX;
+    // na selva o toque só vira pulo ao soltar: antes disso pode ser um arrasto
+    if (gameMode === 'real') return;
     pressJump();
 }, { passive: false });
 
@@ -94,6 +104,16 @@ canvas.addEventListener("touchmove", e => {
         e.preventDefault();
         const t = e.changedTouches[0];
         fireMove(t.clientX, t.clientY);
+        return;
+    }
+    if (gameMode === 'real') {
+        e.preventDefault();
+        if (!swipeAtivo) return;
+        const t = e.changedTouches[0], dx = t.clientX - swipeX, dy = t.clientY - swipeY;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
+        // depois de trocar de trilha, continuar arrastando troca de novo
+        if (Math.abs(dx) > Math.abs(dy)) { selvaLado(Math.sign(dx)); swipeX = t.clientX + Math.sign(dx) * 30; swipeY = t.clientY; swipeDucked = true; }
+        else { swipeAtivo = false; if (dy > 0) selvaAbaixar(false); else pressJump(); }
         return;
     }
     if (!swipeAtivo || swipeDucked || !modoCorrida()) return;
@@ -107,6 +127,7 @@ canvas.addEventListener("touchmove", e => {
 }, { passive: false });
 
 function soltarToque() {
+    if (gameMode === 'real') { if (swipeAtivo && !swipeDucked) pressJump(); swipeAtivo = false; swipeDucked = false; return; }
     releaseJump();
     fireUp();
     if (swipeDucked) setDuck(false);

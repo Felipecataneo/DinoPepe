@@ -100,6 +100,13 @@ function endGame() {
         return;
     }
 
+    if (gameMode === 'real') {
+        mu.fim = true; boomSound(); selvaChuvaSom(0);
+        shakeMag = 16; hitStop = 8; flash = 0.5; deathTimer = 70;
+        finishScoreboard();
+        return;
+    }
+
     if (gameMode === 'mundo') mu.fim = true;
     hitSound();
     dino.dying = true;

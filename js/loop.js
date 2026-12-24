@@ -37,9 +37,9 @@ function tick() {
         return;
     }
 
-    // --- mundos (vulcão, vale...) ---
-    if (gameMode === 'mundo') {
-        if (!gamePaused) mundoTick();
+    // --- mundos (vulcão, vale...) e a selva em 3D ---
+    if (gameMode === 'mundo' || gameMode === 'real') {
+        if (gameMode === 'real') { if (!gamePaused) selvaTick(); } else if (!gamePaused) mundoTick();
         if (gameOver && deathTimer > 0) {
             deathTimer--;
             if (deathTimer === 0) showGameOver();
@@ -127,6 +127,7 @@ function drawSpeedLines() {
 }
 
 function render() {
+    if (gameMode === 'real') { selvaRender(); drawScore(); drawMundoBar(); return; }
     ctx.setTransform(DPR * ZOOM, 0, 0, DPR * ZOOM, 0, 0);
 
     ctx.save();

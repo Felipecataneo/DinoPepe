@@ -132,6 +132,7 @@ const achievementsList = [
     { id: 'guardiao', name: 'Guardião do Ninho', desc: 'Chegue à onda 10 no Modo Fogo', icon: '🥚', xp: 400 },
     { id: 'vulcao', name: 'Domador do Vulcão', desc: 'Derrote o Magmassauro', icon: '🌋', xp: 400 },
     { id: 'vale', name: 'Mais Rápido que o T-Rex', desc: 'Escape do Vale dos Dinossauros', icon: '🦖', xp: 500 },
+    { id: 'selva', name: 'Sobrevivente da Selva', desc: 'Escape da caçada na Selva Real', icon: '🌿', xp: 600 },
     { id: 'millionaire', name: 'Milionário', desc: 'Ganhe 1000 moedas no total', icon: '🤑', xp: 500 }
 ];
 
