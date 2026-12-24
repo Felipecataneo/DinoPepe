@@ -13,6 +13,12 @@ function fundir(gs) { return juntar(gs.map(g => { if (!g.index) g.setIndex(Array
 const caixaG = (w, h, d, x, y, z, rx = 0) => new THREE.BoxGeometry(w, h, d).rotateX(rx).translate(x, y, z);
 const tuboG = (r, a, b, n = 8) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), v = B.clone().sub(A), g = new THREE.CylinderGeometry(r, r, v.length(), n); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize())); return g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); };
 
+// grupo parado: junta as peças de cada material numa malha só
+function compactar(g) {
+    g.updateMatrixWorld(true); const por = new Map(), inv = g.matrixWorld.clone().invert();
+    g.traverse(m => { if (!m.isMesh || m === g.farois) return; const q = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)); (por.get(m.material) || por.set(m.material, []).get(m.material)).push(q); });
+    const r = new THREE.Group(); por.forEach((gs, mat) => { const m = new THREE.Mesh(fundir(gs), mat); m.castShadow = m.receiveShadow = !mat.transparent; r.add(m); }); return r;
+}
 /* ---------------- jipe ---------------- */
 function jipeMateriais() {
     const { g2, g3 } = T3.kit;
@@ -107,7 +113,9 @@ async function parqueCena(passo) {
     const jm = P.jm = jipeMateriais(); P.jipe = fazJipe(jm, jm.lata); G0.add(P.jipe);
     const pt = telaTex(256, 128, k => { k.fillStyle = '#e9e2c4'; k.fillRect(0, 0, 256, 128); k.strokeStyle = '#2a2a22'; k.lineWidth = 8; k.strokeRect(6, 6, 244, 116); k.fillStyle = '#2a2a22'; k.font = '900 74px Arial'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('PEPE 11', 128, 70, 220); });
     const pm = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.22), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.6, emissive: '#fff', emissiveMap: pt, emissiveIntensity: 0.25 })); pm.rotation.y = Math.PI; pm.position.set(-0.36, 0.72, -1.84); P.jipe.add(pm);
-    P.luz = new THREE.SpotLight('#ffe0a8', 40, 75, 0.52, 0.65, 0.5); P.luz.position.set(0, 1.7, 1.2); P.luz.target.position.set(0, 0.2, 18); P.jipe.add(P.luz, P.luz.target);
+    P.luz = new THREE.SpotLight('#ffe0a8', 40, 75, 0.52, 0.65, 0.5); P.luz.position.set(0, 1.7, 1.2); P.luz.target.position.set(0, 0.2, 18); // fora do jipe: escondê-lo (no espelho, ou piscando após a batida) apagaria a luz e, sem ela,
+    // a Three.js recompila todos os materiais
+    P.suporte = new THREE.Group(); P.suporte.add(P.luz, P.luz.target); G0.add(P.suporte);
     P.fachoM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { a: { value: 0 } }, vertexShader: 'varying float d; varying vec3 n,v; void main(){ d=uv.y; vec4 p=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); v=normalize(-p.xyz); gl_Position=projectionMatrix*p; }', fragmentShader: 'varying float d; varying vec3 n,v; uniform float a; void main(){ float b=pow(abs(dot(normalize(n),normalize(v))),1.6); gl_FragColor=vec4(1.,.86,.6,a*b*d*d*.5); }' });
     [0.54, -0.54].forEach(x => { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 2.3, 13, 20, 1, true).rotateX(-Math.PI / 2 + 0.05).translate(x, 0.55, 8.2), P.fachoM); P.jipe.add(f); });
     P.poeira = Array.from({ length: 10 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: P.fumaT || (P.fumaT = telaTex(64, 64, k => { const c = k.createRadialGradient(32, 32, 0, 32, 32, 32); c.addColorStop(0, 'rgba(255,255,255,.8)'); c.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = c; k.fillRect(0, 0, 64, 64); })), transparent: true, depthWrite: false, opacity: 0 })); G0.add(s); return s; });
@@ -116,7 +124,7 @@ async function parqueCena(passo) {
     const caixoteM = new THREE.MeshStandardMaterial({ map: telaTex(128, 128, k => { k.fillStyle = '#8a6237'; k.fillRect(0, 0, 128, 128); for (let i = 0; i < 5; i++) { k.fillStyle = `rgb(${128 + hash(i) * 30},${92 + hash(i) * 22},${50 + hash(i) * 14})`; k.fillRect(2, 2 + i * 25.4, 124, 22); } k.strokeStyle = '#5c3f20'; k.lineWidth = 13; k.strokeRect(6, 6, 116, 116); k.beginPath(); k.moveTo(8, 8); k.lineTo(120, 120); k.stroke(); }), roughness: 0.85 });
     const caixotesG = fundir([caixaG(1.15, 1.15, 1.15, -0.3, 0.57, 0), new THREE.BoxGeometry(0.95, 0.95, 0.95).rotateY(0.5).translate(0.55, 0.47, -0.55), new THREE.BoxGeometry(0.85, 0.85, 0.85).rotateY(0.3).translate(-0.2, 1.57, 0.05)]);
     P.faz = {
-        p(i) { const g = new THREE.Group(); if (i % 3 === 0) { const j = fazJipe(jm, jm.velho); j.farois.visible = false; j.scale.setScalar(0.8); j.rotation.set(0, 0.12, 1.66); j.position.set(0.7, 0.72, 0); g.add(j); } else if (i % 3 === 1) { const m = new THREE.Mesh(pedraG, pedraM); m.scale.set(1.25, 1.35, 1.1); m.castShadow = m.receiveShadow = true; g.add(m); } else { const m = new THREE.Mesh(caixotesG, caixoteM); m.castShadow = m.receiveShadow = true; g.add(m); } return g; },
+        p(i) { const g = new THREE.Group(); if (i % 3 === 0) { const j = compactar(fazJipe(jm, jm.velho)); j.scale.setScalar(0.8); j.rotation.set(0, 0.12, 1.66); j.position.set(0.7, 0.72, 0); g.add(j); } else if (i % 3 === 1) { const m = new THREE.Mesh(pedraG, pedraM); m.scale.set(1.25, 1.35, 1.1); m.castShadow = m.receiveShadow = true; g.add(m); } else { const m = new THREE.Mesh(caixotesG, caixoteM); m.castShadow = m.receiveShadow = true; g.add(m); } return g; },
         t() { const g = new THREE.Group(), m = new THREE.Mesh(troncoG, cascaM); m.castShadow = m.receiveShadow = true; m.position.y = 0.36; g.add(m); g.m = m; return g; },
         g() { const g = new THREE.Group(), m = new THREE.Mesh(troncao, cascaM); m.castShadow = m.receiveShadow = true; m.scale.set(21, 1.3, 1.3); m.position.y = 2.75; m.rotation.z = 0.05; g.add(m); for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(copaG, copaM); s.scale.setScalar(0.34); s.position.set((i - 2.5) * 2.7, 3.4 + (i % 2) * 0.4, 0.3); g.add(s); } return g; }
     };
@@ -135,11 +143,14 @@ async function parqueCena(passo) {
         g.visible = false; G0.add(g); }
 
     /* --- retrovisor --- */
-    P.rt = new THREE.WebGLRenderTarget(384, 128, { type: THREE.HalfFloatType }); P.camE = new THREE.PerspectiveCamera(27, 3, 0.1, 135);
+    // O alvo recebe a cor já pronta, como a tela. Assim os materiais usam os MESMOS shaders nos
+    // dois desenhos; do jeito comum, a Three.js compila outra versão de todos na hora em que o
+    // espelho aparece (meio segundo parado ou mais) e fica trocando de versão a cada quadro.
+    P.rt = new THREE.WebGLRenderTarget(384, 128); P.rt.isXRRenderTarget = true; P.rt.texture.colorSpace = THREE.SRGBColorSpace; P.rt.texture.internalFormat = 'RGBA8'; P.camE = new THREE.PerspectiveCamera(27, 3, 0.1, 135);
     P.hud = new THREE.Scene(); P.camH = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
     const forma = (w, h, r) => { const s = new THREE.Shape(); s.moveTo(-w + r, -h); s.lineTo(w - r, -h); s.quadraticCurveTo(w, -h, w, -h + r); s.lineTo(w, h - r); s.quadraticCurveTo(w, h, w - r, h); s.lineTo(-w + r, h); s.quadraticCurveTo(-w, h, -w, h - r); s.lineTo(-w, -h + r); s.quadraticCurveTo(-w, -h, -w + r, -h); return s; };
     const chapa = (w, h, r, mat, z, espelha) => { const g = new THREE.ExtrudeGeometry(forma(w, h, r), { depth: 0.001, bevelEnabled: false, curveSegments: 6 }), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 - p.getX(i) / (2 * w) * (espelha ? 1 : -1), 0.5 + p.getY(i) / (2 * h)); const m = new THREE.Mesh(g, mat); m.position.z = z; return m; };
-    P.espelho = new THREE.Group(); P.espelho.add(chapa(1.56, 0.56, 0.24, new THREE.MeshBasicMaterial({ color: '#0b0c0d' }), 0), chapa(1.53, 0.53, 0.22, new THREE.MeshBasicMaterial({ color: '#4a4f55' }), 0.05), chapa(1.5, 0.5, 0.2, P.vidroM = new THREE.MeshBasicMaterial({ map: P.rt.texture }), 0.1, true)); P.hud.add(P.espelho);
+    P.espelho = new THREE.Group(); P.espelho.add(chapa(1.56, 0.56, 0.24, new THREE.MeshBasicMaterial({ color: '#0b0c0d' }), 0), chapa(1.53, 0.53, 0.22, new THREE.MeshBasicMaterial({ color: '#4a4f55' }), 0.05), chapa(1.5, 0.5, 0.2, P.vidroM = new THREE.ShaderMaterial({ uniforms: { m: { value: P.rt.texture } }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 u; uniform sampler2D m; void main(){ gl_FragColor=vec4(texture2D(m,u).rgb,1.); }' }), 0.1, true)); P.hud.add(P.espelho);
 
     T3.pq = P; parqueTamanho();
     await passo(97);
@@ -184,7 +195,7 @@ function parqueRender() {
     const lampada = r.est === 'fora' ? 1 : 0; P.lampM.color.set(lampada ? '#ffb347' : '#1c1a17');
 
     // esteira: cada bloco sabe em que ponto da estrada está
-    P.blocos.forEach((g, i) => { const L = BLOCO * N_BLOCOS, z0 = (((i * BLOCO - mu.dist) % L) + L + 45) % L - 45, d0 = Math.round(z0 + mu.dist); g.position.z = z0 + BLOCO / 2; g.visible = d0 !== pq.vao; g.cE.visible = d0 < pq.cercado && d0 > 30; g.cD.visible = d0 > 30 && d0 < pq.vao - BLOCO; });
+    P.blocos.forEach((g, i) => { const L = BLOCO * N_BLOCOS, z0 = (((i * BLOCO - mu.dist) % L) + L + 45) % L - 45, d0 = Math.round(z0 + mu.dist); g.position.z = z0 + BLOCO / 2; g.visible = d0 !== pq.vao; g.cE.visible = d0 < pq.cercado && d0 > 30; g.cD.visible = d0 > 30 && d0 < pq.vao - BLOCO; sombraPerto(g); });
     P.rombo.position.z = pq.cercado - mu.dist; P.rombo.visible = Math.abs(P.rombo.position.z) < 95;
     P.portao.position.z = 62 - 14 - mu.dist; P.portao.visible = P.portao.position.z > -45; P.fogo.forEach((f, i) => f.scale.set(1.5 + Math.sin(t * 13 + i) * 0.15, 2.7 + Math.sin(t * 17 + i * 2) * 0.35, 1));
     P.abismo.position.z = pq.vao - mu.dist; P.abismo.visible = Math.abs(P.abismo.position.z) < 95;
@@ -205,6 +216,7 @@ function parqueRender() {
     const J = P.jipe, desvio = sel.faixa * PARQUE_FAIXA - sel.x, curva = clamp(desvio * 0.16, -0.24, 0.24), trem = Math.min(gameSpeed * 3, 1), morto = gameOver && !mu.venceu, ti = sel.tropeco / 34, voa = pq.voo && !pq.pousou && sel.y > 0;
     J.position.set(sel.x, sel.y + Math.sin(sel.fase * 3.1) * 0.018 * trem, 0);
     J.rotation.set((voa ? clamp((pq.t / 34 - 1) * 0.2, -0.24, 0.24) : -clamp(sel.vy, -0.15, 0.15) * 0.9) + Math.sin(sel.fase * 2.3) * 0.008 * trem + ti * 0.09, curva + (morto ? 0.5 : 0) + ti * Math.sin(ti * 14) * 0.12, -curva * 0.35 + Math.sin(sel.fase * 1.7) * 0.01 * trem + (morto ? 0.22 : 0));
+    P.suporte.position.copy(J.position); P.suporte.rotation.copy(J.rotation);
     J.visible = mu.inv <= 0 || gameOver || animFrame % 8 < 5; J.rodas.forEach((w, i) => { w.rotation.x = mu.dist / 0.44; w.rotation.y = i < 2 ? curva * 1.6 : 0; });
     const farolzinho = pq.luz * (ra > 0.02 ? 0.9 : 1); P.luz.intensity = 40 * n * farolzinho; P.fachoM.uniforms.a.value = (0.12 + n * 0.5) * farolzinho * (1 - sel.cam); P.jm.farol.color.set(farolzinho > 0.5 ? '#fff0c4' : '#2a2822');
     animarRaptor(); { const b = T3.raptor, o = b.o, a = sel.abaixa; J.updateMatrixWorld(); b.mesh.visible = J.visible; b.mesh.position.set(0, 0.52, -0.12).applyMatrix4(J.matrixWorld); b.mesh.rotation.copy(J.rotation); o.quadril.position.y = b.quadril0.y - 0.12 - a * 0.42; o.quadril.rotation.x = -0.12 + a * 0.2; pernaIK(b, 'L', 0.05, 0.14, 0, 0); pernaIK(b, 'R', 0.05, 0.08, 0, 0);
@@ -230,9 +242,11 @@ function parqueRender() {
     if (verE && ++espelhoVez % (T3.escala > 0.8 ? 2 : 4) === 0) {
         P.camE.position.set(sel.x * 0.9, 2.5 + sel.y, -2.6); P.camE.lookAt(sel.x * 0.75, 2.5 + sel.y * 0.6, -20);
         const jv = J.visible, rv = T3.raptor.mesh.visible; J.visible = T3.raptor.mesh.visible = false; gl.shadowMap.autoUpdate = false;
+        // o espelho só olha para trás: o que está na frente nem é enviado
+        const frente = P.blocos.filter(b => b.visible && b.position.z > BLOCO / 2 + 2); frente.forEach(b => { b.visible = false; });
         const ci = T3.contra.intensity; T3.contra.intensity = 6 * n;
         gl.setRenderTarget(P.rt); gl.render(cena, P.camE); gl.setRenderTarget(null); T3.contra.intensity = ci;
-        gl.shadowMap.autoUpdate = true; J.visible = jv; T3.raptor.mesh.visible = rv;
+        frente.forEach(b => { b.visible = true; }); gl.shadowMap.autoUpdate = T3.sombra; J.visible = jv; T3.raptor.mesh.visible = rv;
     }
     gl.render(cena, cam);
     if (verE) { gl.autoClear = false; gl.clearDepth(); gl.render(P.hud, P.camH); gl.autoClear = true; }
