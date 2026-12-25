@@ -1,0 +1,33 @@
+// Selva Real com o dedo: três trilhas, T-Rex e Espinossauro
+const jogar = (reacao, n, o = {}) => {
+    recomecar(n); const rn = semente(n), g = () => rn() + rn() + rn() - 1.5, hist = [], jit = new Map(), at = Math.round(reacao * 60); let mortes = 0, vA = 3, ult = -99, dano = {}, iscas = 0, estA = '';
+    for (let q = 0; q < 60 * 60 * 8; q++) {
+        V += 1000 / 60; const v = Math.max(gameSpeed, 0.05), e = sel.esp, r = sel.rex, ruim = [0, 0, 0]; let quer = null, pula = false, baixa = false;
+        if (!gameOver) {
+            const f = sel.camAlvo ? null : sel.obs.filter(k => k.d - mu.dist > -0.5 && k.d - mu.dist < v * 95).sort((a, b) => a.d - b.d)[0];
+            if (f) for (const k of sel.obs) if (Math.abs(k.d - f.d) < 0.1) {
+                const z = (k.d - mu.dist) / v; if (!jit.has(k)) jit.set(k, g() * 5); const c = jit.get(k);
+                if (k.t === 'p') ruim[k.l + 1] += 5; if (k.t === 'g' && z < 16 + c && !k.fez) { k.fez = 1; baixa = true; } if (k.t === 't' && z < 17 + c && z > 0 && !k.fez) { k.fez = 1; pula = true; }
+            }
+            if (['mira', 'bote'].includes(r.est) && r.alvo !== 'baixo') r.alvo.forEach(l => { ruim[l + 1] += 9; });
+            // a varrida é antecipada pelo ritmo, como os pulos
+            if (r.est === 'bote' && r.alvo === 'baixo' && r.t === 5) pula = true; if (e.est === 'varre' && e.t === 5) pula = true;
+            if (e.est === 'isca' && !e.mira && !o.ignora) quer = e.arv.l;
+            if (e.est === 'isca' && e.mira) { ruim[e.alvo[0] + 1] += 9; if (!o.ignora || rioFalta(e) < 60) ruim[e.arv.l + 1] += 8; }
+            if (quer === null) { quer = sel.faixa; for (const l of [sel.faixa, 0, 1, -1]) if (ruim[l + 1] < ruim[quer + 1]) quer = l; }
+        }
+        if (e.est === 'isca' && estA !== 'isca') iscas++; estA = e.est;
+        hist.push(quer); const h = hist[Math.max(0, hist.length - 1 - at)];
+        if (h !== null && h !== undefined && h !== sel.faixa && q - ult > 7) { ult = q; selvaLado(Math.sign(h - sel.faixa) * (sel.camAlvo ? 1 : -1)); }
+        if (pula) selvaPular(); if (baixa) selvaAbaixar(false);
+        tick(); if (q % 900 === 0) render();
+        if (mu.vidas < vA) { const k = 'T' + (mu.trecho + 1) + (rioAtaca() ? ' ' + e.est : sel.camAlvo ? ' rex' : ''); dano[k] = (dano[k] || 0) + 1; } vA = mu.vidas;
+        if (mu.venceu) return { ok: 1, mortes, s: q / 60, extra: `iscas ${iscas}, moedas ${mu.moedas.length}, dano ${JSON.stringify(dano)}` };
+        if (gameOver && deathTimer <= 0) { if (++mortes > 12) break; mundo.reiniciar(); hist.length = 0; vA = 3; }
+    }
+    return { ok: 0, mortes, s: 0, extra: `parou em ${sel.esp.est}, trecho ${mu.trecho}, ${JSON.stringify(dano)}` };
+};
+const casos = [0.15, 0.3, 0.45, 0.6].map((re, i) => [`reação ${re} s`, re, {}, 4, { mortes: [0, 0, 1, 4][i] }]);
+// quem não entende a isca e só foge do vermelho também tem que conseguir passar
+casos.push(['ignora a trilha verde', 0.3, { ignora: 1 }, 4, { mortes: 3 }]);
+require('./comum').fase('selva', {}, jogar, casos);
