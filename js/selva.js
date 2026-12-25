@@ -2,7 +2,7 @@
    SELVA REAL 🌿  — a fase em 3D de verdade (Three.js, só carregada aqui)
      1. Trilha na Mata — manhã de neblina, entre as pernas dos gigantes
      2. Tempestade     — o T-Rex acha o Dino, a câmera vira e ele caça; ele volta no meio
-     3. Caçada         — a última e mais longa, até o tronco caído
+     3. O Rio          — o Espinossauro: as regras dele estão em rio.js
    Três trilhas: arraste para os lados para trocar, toque para pular, arraste
    para baixo para deslizar. São 3 corações; cada checkpoint devolve um.
 
@@ -27,15 +27,15 @@ const uni3 = { uMolhado: { value: 0 }, uTempo: { value: 0 }, uRolo: { value: 0 }
 const SELVA_ROTA = [
     ['o..', '.p.', 'ttt', 'o.p', 'ggg', 'p.o', 'ttt', 'pop'],
     ['!0', 'opp', 'ttt', 'pop', 'ggg', 'ppo', 'ttt', 'opp', 'tpt', 'ggg', 'pop', 'ppo', 'ttt',
-     '!1', 'pop', 'ggg', 'opp', 'ttt', 'ppo', 'tpo', 'ggg', 'opp', 'ttt', 'pop', 'ggg', 'ppo', 'ttt']
+     '!1', 'pop', 'ggg', 'opp', 'ttt', 'ppo', 'tpo', 'ggg', 'opp', 'ttt', 'pop', 'ggg', 'ppo', 'ttt'],
+    ['o.p', 'ttt', 'pop', 'ggg', 'ppo', '!E', 'opp', 'ttt', 'pop', 'ggg', 'ppo', '!E', 'ttt', 'pop', 'opp', 'ttt', 'ppo', '!E']
 ];
 /* Caçadas: a câmera vira e o T-Rex morde trilhas (-1, 0, 1); 'baixo' varre tudo: pule.
-   "!0" e "!1" na rota chamam as duas primeiras; a última é o trecho 3 inteiro.
+   "!0" e "!1" na rota chamam as duas. "!E" é a emboscada do Espinossauro (rio.js).
    A primeira vem cedo (~15 s) para que ninguém termine uma partida sem ver o T-Rex. */
 const SELVA_CACADAS = [
     [[0], [-1], [0, 1], 'baixo'],
-    [[1], [-1, 0], 'baixo', [0], [-1, 1]],
-    [[0], [-1, 1], 'baixo', [0, 1], [-1], [-1, 0], 'baixo', [-1, 1], [0, 1]]
+    [[1], [-1, 0], 'baixo', [0], [-1, 1]]
 ];
 function selvaMontar() {
     sel.obs = []; sel.ambar = []; sel.eventos = []; mu.moedas = [];
@@ -45,7 +45,7 @@ function selvaMontar() {
         mu.inicio[s] = s ? d - 14 : 0;
         const passo = s ? 17 : 18.5;
         filas.forEach(f => {
-            if (f[0] === '!') { const e = d - passo + 5; if (s && f === '!0') mu.inicio[1] = e; sel.eventos.push({ d: e, n: Number(f[1]) }); d = e + 48; return; }
+            if (f[0] === '!') { const e = d - passo + 5; if (f === '!0') mu.inicio[1] = e; sel.eventos.push({ d: e, n: f[1] === 'E' ? 'E' : Number(f[1]) }); d = e + 48; return; }
             if (f === 'ggg') { sel.obs.push({ t: 'g', d, l: 0, n: 3 }); for (let i = 0; i < 3; i++) gota(d - 2 + i * 2, 0, 0.35); }
             else for (let i = 0; i < 3; i++) {
                 const l = 1 - i;             // a 1ª letra é a esquerda da tela (+x)
@@ -56,7 +56,6 @@ function selvaMontar() {
             d += passo;
         });
     });
-    mu.inicio[2] = d - 6;
 }
 
 /* ---------------- começo ---------------- */
@@ -80,6 +79,7 @@ async function abrir3D(m) {
         selvaChapeu();
         if (m.montar3D) await m.montar3D(passo);
         await passo(92);
+        if (T3.rio) T3.rio.grupo.visible = m.id === 'selva';
         mundo = m;
         gameMode = 'real'; sessionMode = 'mundo';
         mu.ck = 0; mu.venceu = false;
@@ -114,7 +114,7 @@ function zerar3D() {
     mu.trecho = mu.ck; mu.vidas = SELVA_VIDAS; mu.inv = 0; mu.fim = false; mu.novas = 0;
     resize();
     Object.assign(sel, { faixa: 0, x: 0, y: 0, vy: 0, abaixa: 0, abaixaT: 0, segura: false, fase: 0, tropeco: 0, duplo: false, meteoro: false, pedido: 0, cam: 0, camAlvo: 0, aviso: 0, raio: 0, raioT: 220, fila: null, total: 0, esticou: 0, ensinou: sel.ensinou || {} });
-    sel.rex = { est: 'fora', ultima: false, ritmo: 0, t: 0, x: 0, z: -14, boca: 0, yaw: 0, baixo: 0, fase: 0, alvo: [], bote: 0, grito: 0 };
+    sel.rex = { est: 'fora', ritmo: 0, t: 0, x: 0, z: -14, boca: 0, yaw: 0, baixo: 0, fase: 0, alvo: [], bote: 0, grito: 0 };
 }
 function comecar3D() {
     poderesReiniciar();
@@ -134,7 +134,8 @@ function selvaReiniciar() {
     sel.eventos = sel.eventos.filter(e => e.d >= mu.dist);
     gameSpeed = baseGameSpeed = mundo.trechos[mu.trecho].vel;
     sel.chuva = sel.noite = mu.trecho >= 1 ? 1 : 0;
-    if (mu.trecho === 2) selvaCacada(2);
+    sel.esp = espNovo(); sel.rio = mu.trecho === 2 ? -1e9 : 1e9;
+    if (mu.trecho === 2) rioComecar();
     comecar3D();
     if (mu.trecho === 0) selvaDica('faixa', '⬅ ARRASTE ➡', 170);
 }
@@ -206,7 +207,7 @@ function selvaTick() {
     const r = sel.rex;
     uni3.uTempo.value += 1 / 60;
     if (sel.aviso > 0) sel.aviso--;
-    if (gameOver && !mu.venceu) { selvaRexTick(); return; }
+    if (gameOver && !mu.venceu) { selvaRexTick(); rioTick(); return; }
     corpo3D();
 
     // trecho = checkpoint
@@ -216,10 +217,12 @@ function selvaTick() {
         mu.vidas = Math.min(SELVA_VIDAS, mu.vidas + 1);
         showPhaseText('🚩 ' + mundo.trechos[mu.trecho].nome);
         toast('🚩 Checkpoint!  +1 ❤️');
-        if (mu.trecho === 2) selvaCacada(2);
+        if (mu.trecho === 2) rioComecar();
     }
-    if (sel.eventos.length && mu.dist >= sel.eventos[0].d) selvaCacada(sel.eventos.shift().n);
+    if (sel.eventos.length && mu.dist >= sel.eventos[0].d) { const n = sel.eventos.shift().n; if (n === 'E') rioEmboscada(); else selvaCacada(n); }
     if (selvaSegura()) selvaEsticar();
+    // a margem começa num bloco inteiro, marcado antes de aparecer na neblina
+    else if (sel.rio > 1e8 && sel.eventos.length && sel.eventos[0].n === 'E') sel.rio = Math.max(Math.floor(mu.inicio[2] / BLOCO), Math.ceil((mu.dist + 100) / BLOCO)) * BLOCO;
     const clima = mu.trecho >= 1 ? 1 : 0;
     sel.chuva += (clima - sel.chuva) * 0.014; sel.noite += (clima - sel.noite) * 0.014;
 
@@ -248,7 +251,7 @@ function selvaTick() {
     if (sel.raio > 0) sel.raio *= 0.9;
     if (sel.noite > 0.6 && --sel.raioT <= 0) selvaRaio(200 + Math.random() * 260);
     selvaChuvaSom(sel.chuva * 0.16);
-    selvaRexTick();
+    selvaRexTick(); rioTick();
     if (gameOver) return;
     updateCombo();
     score += 0.1;
@@ -274,7 +277,7 @@ function selvaFerir() {
     hitSound(); shakeMag = 11; hitStop = 5; flash = 0.35;
     if (mu.vidas <= 0) {
         endGame();
-        if (mundo.caiu) { mundo.caiu(); return; }
+        if (mundo.caiu && mundo.caiu() !== false) return;
         // tropeçou de vez na tempestade: ele alcança
         const r = sel.rex;
         if (mu.trecho > 0 && r.est.startsWith('fora')) { rexMuda(r, 'pegou'); r.z = -13; r.x = sel.x; sel.camAlvo = 1; rugido(true); }
@@ -283,12 +286,12 @@ function selvaFerir() {
 
 /* ---------------- o T-Rex ---------------- */
 function selvaCacada(n) {
-    Object.assign(sel.rex, { est: 'surge', t: 0, x: 0, z: -22, fase: 0, ultima: n === 2, ritmo: [0, 2, 3][n] });
+    Object.assign(sel.rex, { est: 'surge', t: 0, x: 0, z: -22, fase: 0, ritmo: [0, 2][n] });
     sel.camAlvo = 1; sel.faixa = 0;
     sel.fila = SELVA_CACADAS[n].slice(); sel.total = sel.fila.length;
 }
 // enquanto dura uma caçada do meio, o que vem pela frente espera (a câmera não vê)
-function selvaSegura() { return !sel.rex.ultima && ['surge', 'corre', 'mira', 'bote'].includes(sel.rex.est); }
+function selvaSegura() { return rioAtaca() || ['surge', 'corre', 'mira', 'bote'].includes(sel.rex.est); }
 function selvaEsticar() {
     const longe = o => { if (o.d - mu.dist > 12) o.d += gameSpeed; };
     sel.obs.forEach(longe); sel.ambar.forEach(longe); sel.eventos.forEach(longe);
@@ -301,11 +304,11 @@ function selvaRexTick() {
     if (r.grito > 0) r.grito--;
     let boca = 0.12, z = r.z, x = r.x, yaw = 0, baixo = 0;
     const cacando = !['fora', 'espreita'].includes(r.est);
-    if (cacando && r.est !== 'preso' && Math.floor(r.fase / Math.PI) !== Math.floor((r.fase - gameSpeed * 0.42) / Math.PI)) { noise({ dur: 0.16, vol: 0.2, filter: 130 }); shakeMag = Math.max(shakeMag, 3); }
+    if (cacando && Math.floor(r.fase / Math.PI) !== Math.floor((r.fase - gameSpeed * 0.42) / Math.PI)) { noise({ dur: 0.16, vol: 0.2, filter: 130 }); shakeMag = Math.max(shakeMag, 3); }
 
     if (r.est === 'fora') {
         // no meio da tempestade ele aparece parado ao lado da trilha, num clarão
-        const alvo = sel.eventos.length ? sel.eventos[0].d - 48 : 0;
+        const alvo = sel.eventos.length && sel.eventos[0].n >= 0 ? sel.eventos[0].d - 48 : 0;
         if (alvo && mu.trecho === 1 && mu.dist > alvo - 60 && mu.dist < alvo - 50) { rexMuda(r, 'espreita'); r.d = alvo; }
     } else if (r.est === 'espreita') {
         r.z = z = r.d - mu.dist; r.x = x = -8.2;
@@ -320,7 +323,7 @@ function selvaRexTick() {
     } else if (r.est === 'corre') {
         z = -9.4; x = sel.x * 0.4;
         if (r.t > 30 - r.ritmo) {
-            if (!sel.fila.length) { rexMuda(r, r.ultima ? 'final' : 'desiste'); return; }
+            if (!sel.fila.length) { rexMuda(r, 'desiste'); return; }
             r.ritmo = Math.min(12, r.ritmo + 1);
             r.alvo = sel.fila.shift(); rexMuda(r, 'mira'); rugido(false);
             if (r.alvo === 'baixo') selvaDica('varre', '⬆ ELE VAI VARRER: PULE!', 80); else selvaDica('mira', 'SAIA DA TRILHA VERMELHA!', 90);
@@ -343,22 +346,10 @@ function selvaRexTick() {
         z = -26; boca = r.t < 60 ? 0.9 : 0.2;
         if (r.t === 1) { sel.camAlvo = 0; rugido(true); r.grito = 80; selvaAviso('CORRE! ELE VAI VOLTAR!', 90); }
         if (r.t > 90) rexMuda(r, 'fora');
-    } else if (r.est === 'final') {
-        // a câmera volta para as costas: um tronco enorme cruza a trilha
-        z = -8.5; boca = 0.9;
-        if (r.t === 1) { sel.camAlvo = 0; r.tronco = { t: 'g', d: mu.dist + gameSpeed * 175, l: 0, n: 3, grande: true }; sel.obs.push(r.tronco); selvaAviso('TRONCO NA FRENTE!', 90); }
-        if (r.t === 118) selvaAviso('⬇ DESLIZE!', 50);
-        if (r.t === 180) sel.camAlvo = 1;
-        if (r.tronco.d < mu.dist - 5.6) { rexMuda(r, 'preso'); boomSound(); shakeMag = 20; flash = 0.3; }
-    } else if (r.est === 'preso') {
-        // bateu a cabeça: fica para trás enquanto o Dino escapa
-        r.z -= gameSpeed; z = r.z; boca = 0.5 + Math.sin(r.t * 0.2) * 0.3; baixo = 0.9;
-        if (r.t === 30) { rugido(true); r.grito = 80; }
-        if (r.t === 100) mundoVencer(mu.vidas * 100);
     }
     if (gameOver && !mu.venceu && cacando) { z = -5.2; x = sel.x; baixo = 1.1; boca = deathTimer > 34 ? 1 : 0; }
     const vel = r.est === 'bote' || r.est === 'mira' ? 0.2 : 0.05;
-    if (r.est !== 'espreita' && r.est !== 'preso') { r.z += (z - r.z) * (r.est === 'bote' ? 0.24 : 0.06); r.x += (x - r.x) * vel; }
+    if (r.est !== 'espreita') { r.z += (z - r.z) * (r.est === 'bote' ? 0.24 : 0.06); r.x += (x - r.x) * vel; }
     r.boca += (boca - r.boca) * 0.2; r.baixo += (baixo - r.baixo) * 0.15; r.yaw = yaw;
 }
 
@@ -393,14 +384,15 @@ function motorSom(v, giro = 1) {
 }
 
 MUNDOS.selva = {
-    id: 'selva', nome: 'Selva Real', icone: '🌿', chamada: 'Em 3D: fuja do T-Rex no meio da tempestade',
-    vitoria: 'Você sobreviveu!', iniciar: iniciarSelva, reiniciar: selvaReiniciar, tick: () => selvaTick(), render: () => selvaRender(),
-    trechos: [{ nome: 'Trilha na Mata', vel: 0.195 }, { nome: 'Tempestade', vel: 0.22 }, { nome: 'Caçada', vel: 0.225 }],
-    estrelas: ['Escapar da caçada', 'Não usar checkpoint', 'Pegar 80% do âmbar'],
+    id: 'selva', nome: 'Selva Real', icone: '🌿', chamada: 'Em 3D: fuja do T-Rex e vença o Espinossauro',
+    vitoria: 'Você sobreviveu!', iniciar: iniciarSelva, montar3D: passo => rioCena(passo), reiniciar: selvaReiniciar, tick: () => selvaTick(), render: () => selvaRender(),
+    trechos: [{ nome: 'Trilha na Mata', vel: 0.195 }, { nome: 'Tempestade', vel: 0.22 }, { nome: 'O Rio', vel: 0.225 }],
+    estrelas: ['Derrubar o Espinossauro', 'Não usar checkpoint', 'Pegar 80% do âmbar'],
+    caiu: () => mu.trecho === 2 ? rioCaiu() : false,
     recordeKey: 'recorde_selva', estrelasKey: 'selva_estrelas',
     barra() {
-        const p = Math.floor((mu.dist - sel.esticou) / (mu.inicio[2] - sel.esticou) * 100), caca = sel.camAlvo || mu.trecho === 2;
+        const p = Math.floor((mu.dist - sel.esticou) / (mu.inicio[2] - sel.esticou) * 100), caca = sel.camAlvo;
         const v = Math.max(0, mu.vidas);
-        return `<span class="active-powerup">${'❤️'.repeat(v)}${'🖤'.repeat(SELVA_VIDAS - v)}</span><span class="active-powerup">${caca && sel.fila ? '🦖 ' + (sel.total - sel.fila.length) + '/' + sel.total : '🌿 ' + Math.max(0, p) + '%'}</span>`;
+        return `<span class="active-powerup">${'❤️'.repeat(v)}${'🖤'.repeat(SELVA_VIDAS - v)}</span><span class="active-powerup">${mu.trecho === 2 ? '🌳 ' + '●'.repeat(sel.esp.golpes) + '○'.repeat(ESP_GOLPES - sel.esp.golpes) : caca && sel.fila ? '🦖 ' + (sel.total - sel.fila.length) + '/' + sel.total : '🌿 ' + Math.max(0, p) + '%'}</span>`;
     }
 };

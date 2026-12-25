@@ -168,15 +168,17 @@ A fase realista, em 3D de verdade, com câmera atrás do Dino e três trilhas.
 
 1. **Trilha na Mata**: manhã de neblina, com pescoçudos entre as árvores
 2. **Tempestade**: por volta dos 15 s começa a chover, a câmera vira e o T-Rex vem atrás. Ele desiste e volta no meio do trecho
-3. **Caçada**: a perseguição final. Saia da trilha vermelha e pule a varrida
+3. **O Rio**: a trilha segue a margem e o **Espinossauro** nada ao lado, só com a vela de fora. Ele ataca três vezes
+
+Para vencê-lo, o Dino vira isca. Uma trilha acende em **verde**: por ali vem uma árvore enorme. Fique nela até a luz ficar **vermelha** e saia na hora: quem bate na árvore é ele. São três batidas. Se errar, outra árvore vem; depois de dois erros, ela já vem na trilha em que o Dino está. Da segunda vez em diante ele também varre o chão: pule.
 
 Arraste para os lados para trocar de trilha, toque para pular e arraste para baixo para deslizar (no teclado, ← → ↑ ↓). A skin e o chapéu da loja aparecem no Dino.
 
-* `js/selva.js` tem as regras, `js/selva3d.js` a cena e `js/bichos3d.js` os dinossauros, esculpidos em código. Nenhum modelo ou imagem é baixado.
+* `js/selva.js` tem as regras, `js/selva3d.js` a cena, `js/rio.js` e `js/rio3d.js` o Espinossauro e o rio, e `js/bichos3d.js` os dinossauros, esculpidos em código. Nenhum modelo ou imagem é baixado.
 * Usa a Three.js (`js/lib/three.js`, ~150 KB comprimida), executada só ao abrir a fase. Fora ela, só o Pico Gelado e o Centro usam outra biblioteca, e apenas com a câmera ligada.
 * Em aparelho lento a resolução cai sozinha e, por último, a sombra desliga.
 
-Conferido com bots: com reação de até ~0,47 s vence sempre sem morrer; com ~0,6 s, vence com 0 a 2 mortes. Falta medir a fluidez num celular de verdade.
+Conferido com jogadores simulados: com reação de até 0,6 s vence sempre sem morrer, e quem ignora a trilha verde também passa. Falta ver gente jogando e medir a fluidez num celular de verdade.
 
 ## 🚙 Parque Perdido (3D)
 
@@ -268,6 +270,25 @@ O motor comum (percurso, checkpoint, moedas, estrelas) está em `js/mundos.js`, 
 Sem build: o `index.html` carrega `css/style.css` e os scripts de `js/` em ordem. São scripts
 comuns que dividem o escopo global, então a **ordem importa**. Script novo precisa entrar no
 `index.html` **e** na lista `CODE` do `sw.js`, senão falta quando o jogo está offline.
+
+## 🧪 Testes
+
+Jogadores simulados jogam cada fase inteira, com vários tempos de reação, e acusam erro se morrerem mais do que o limite. Precisa de Node e do Playwright com o Chromium (`npm i --no-save playwright && npx playwright install chromium`).
+
+```
+node testes/rodar.js               # todas as fases, ~1 min e meio
+node testes/rodar.js selva neve    # só algumas
+```
+
+| Teste | Como joga |
+| --- | --- |
+| `selva`, `parque` | troca de trilha, pula e abaixa com a reação pedida |
+| `centro` | pontos de corpo falsos, como se viessem da câmera: lenta, tremendo, pessoa que sai da imagem |
+| `neve` | toques e arrastos que passam por `controles.js` |
+| `vulcao`, `vale` | experimenta cada pulo adiantando o jogo alguns quadros. Prova que a fase é **possível**, não que está fácil: ele compensa um pulo pior melhor do que gente |
+| `camera` | o detector de verdade, com a câmera de mentira do navegador |
+
+O relógio e o sorteio são fixos, então o resultado não muda sozinho. `RAIZ=/outra/pasta` testa outra cópia do jogo, para comparar antes e depois. Nada disso vai para o site (`.vercelignore`). Corrida, Nave e Modo Fogo ainda não têm teste.
 
 ---
 

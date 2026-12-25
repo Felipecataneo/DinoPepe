@@ -137,7 +137,7 @@ const achievementsList = [
     { id: 'parque', name: 'Fuga do Parque', desc: 'Escape de jipe do Parque Perdido', icon: '🚙', xp: 700 },
     { id: 'centro', name: 'Mais Esperto que o Raptor', desc: 'Saia vivo do Centro de Visitantes', icon: '🏛️', xp: 800 },
     { id: 'neve', name: 'Mais Rápido que a Avalanche', desc: 'Desça o Pico Gelado até o fim', icon: '🏂', xp: 800 },
-    { id: 'selva', name: 'Sobrevivente da Selva', desc: 'Escape da caçada na Selva Real', icon: '🌿', xp: 600 },
+    { id: 'selva', name: 'Sobrevivente da Selva', desc: 'Vença o Espinossauro na Selva Real', icon: '🌿', xp: 600 },
     { id: 'millionaire', name: 'Milionário', desc: 'Ganhe 1000 moedas no total', icon: '🤑', xp: 500 }
 ];
 

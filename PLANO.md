@@ -25,12 +25,12 @@ Vulcão (Magmassauro) e Vale (T-Rex) já têm. Regra para os novos: **cada um é
 
 | Fase | Chefão | Como se vence |
 | --- | --- | --- |
-| 🌿 Selva | **Espinossauro**, no rio | Fazer com que ele erre o bote e bata nas árvores, três vezes |
+| 🌿 Selva | **Espinossauro**, no rio. **Feito, falta testar no celular** | Fazer com que ele erre o bote e bata nas árvores, três vezes |
 | 🏂 Pico | **Criolofossauro**, dinossauro de crista que viveu na Antártida | Ele desce a montanha junto. Desviar e derrubar gelo em cima dele |
 | 🚙 Parque | O próprio T-Rex da fase | Levar a perseguição até a cerca elétrica religada |
 | 🏛️ Centro | **Nenhum, por enquanto** | O cerco e o T-Rex na parede já são o clímax. Um chefão depois disso só alongaria a fase |
 
-Começar pela Selva: o rio, o bote e a chuva já existem. O trabalho maior é esculpir o bicho novo.
+Ver no celular, na Selva: ele entende sozinho que o verde é para ficar e o vermelho é para sair?
 
 ## 3. Não perder o progresso
 
@@ -48,7 +48,7 @@ Estrelas, moedas e recordes ficam só no aparelho. Limpar os dados do navegador 
 ## 5. Arrumar a casa
 
 * **Pico Gelado com o dedo:** feito, falta testar no celular. O Dino agora segue o dedo.
-* **Testes dentro do repositório.** Hoje os jogadores simulados que conferem cada fase não ficam guardados com o jogo.
+* **Testes dentro do repositório:** feito, em `testes/`. Faltam a Corrida, a Nave e o Modo Fogo.
 * **Música por fase.** Hoje é a mesma faixa com filtros diferentes.
 
 ## O que não recomendo
