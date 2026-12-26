@@ -42,12 +42,13 @@ Estrelas, moedas e recordes ficam só no aparelho. Limpar os dados do navegador 
 ## 4. Motivo para voltar
 
 * **Álbum dos dinossauros:** cada fase esconde fósseis. Juntar um conjunto libera o bicho em 3D para girar, com nome, tamanho e época reais.
-* **Fase secreta:** ao juntar as 18 estrelas, surge no mar do mapa um ponto novo, com o **Mosassauro** debaixo d'água. Um motivo para buscar as estrelas que faltam.
+* **Fase secreta:** ao juntar as 21 estrelas, surge no mar do mapa um ponto novo, com o **Mosassauro** debaixo d'água. Um motivo para buscar as estrelas que faltam.
 * **Modo difícil** nas fases com 3 estrelas: mais rápido e sem checkpoint.
 
 ## 5. Arrumar a casa
 
 * **Pico Gelado com o dedo:** feito, falta testar no celular. O Dino agora segue o dedo.
+* **Céu Perdido:** feito, falta testar no celular: fluidez no cânion e tamanho do arrasto.
 * **Testes dentro do repositório:** feito, em `testes/`. Faltam a Corrida, a Nave e o Modo Fogo.
 * **Música por fase.** Hoje é a mesma faixa com filtros diferentes.
 
@@ -55,4 +56,4 @@ Estrelas, moedas e recordes ficam só no aparelho. Limpar os dados do navegador 
 
 * **Ranking online:** exige servidor, cadastro e cuidado com dados de criança, para um jogo de família.
 * **Dois jogadores pela internet:** semanas de trabalho para um resultado frágil.
-* **Mais fases antes dos itens 1 a 3:** já são seis e três modos. Hoje rende mais aprofundar do que somar.
+* **Mais fases antes dos itens 1 a 3:** já são sete e três modos. Hoje rende mais aprofundar do que somar.

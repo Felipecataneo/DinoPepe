@@ -18,11 +18,13 @@ function pressJump() {
 }
 function releaseJump() { jumpHeld = false; ship.thrust = false; }
 
+// no avião as setas dirigem: só o espaço conta como toque
+const setasGuiam = () => gameMode === 'real' && !!mundo.setas;
 function digitando(e) { return e.target && e.target.tagName === 'INPUT'; }
 
 document.addEventListener("keydown", e => {
     if (digitando(e)) return;
-    if (e.code === "Space" || e.code === "ArrowUp") { e.preventDefault(); if (!e.repeat) pressJump(); }
+    if (e.code === "Space" || e.code === "ArrowUp") { e.preventDefault(); if (!e.repeat && !(e.code === "ArrowUp" && setasGuiam())) pressJump(); }
 });
 
 // atalhos de menu: antes, no desktop, tudo fora o pulo exigia o mouse
@@ -59,7 +61,7 @@ document.addEventListener("keyup", e => {
 });
 document.addEventListener("keydown", e => {
     if (digitando(e)) return;
-    if (e.code === "ArrowDown" || e.code === "KeyS") { e.preventDefault(); setDuck(true); }
+    if (e.code === "ArrowDown" || e.code === "KeyS") { e.preventDefault(); if (!setasGuiam()) setDuck(true); }
 });
 
 function setDuck(v) {
@@ -75,22 +77,29 @@ const duckBtn = document.getElementById('duckBtn');
     duckBtn.addEventListener(ev, e => { e.preventDefault(); setDuck(true); }, { passive: false }));
 ['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach(ev =>
     duckBtn.addEventListener(ev, () => setDuck(false)));
+let mouseArrasta = false;
 canvas.addEventListener("mousedown", e => {
+    // no avião o mouse faz o papel do dedo: arrastar dirige, clicar gira
+    if (gameMode === 'real' && mundo.mouse) { mouseArrasta = swipeAtivo = true; swipeDucked = false; swipeX = e.clientX; swipeY = e.clientY; mundo.dedo(0, 0); return; }
     if (gameMode === 'fire') fireDown(e.clientX, e.clientY); else pressJump();
 });
-canvas.addEventListener("mousemove", e => { if (gameMode === 'fire') fireMove(e.clientX, e.clientY); });
-window.addEventListener("mouseup", () => { releaseJump(); fireUp(); });
+canvas.addEventListener("mousemove", e => { if (mouseArrasta && gameMode === 'real') { if (mundo.dedo && mundo.dedo(e.clientX - swipeX, e.clientY - swipeY)) swipeDucked = true; } else if (gameMode === 'fire') fireMove(e.clientX, e.clientY); });
+window.addEventListener("mouseup", () => { if (mouseArrasta) { mouseArrasta = false; soltarToque(); } releaseJump(); fireUp(); });
 /* Toque na tela: tocar pula na hora (sem atraso), e arrastar o dedo para
    baixo agacha. Como o toque já disparou o pulo, o arrasto precisa cancelá-lo
    — mas só numa janela curta, quando o Dino mal saiu do chão, senão a volta
    ao chão fica visível. O botão ⬇ continua valendo para quem preferir. */
 const SWIPE_DIST = 34;      // px para baixo
 const SWIPE_MS = 260;       // janela para o arrasto contar
-let swipeX = 0, swipeY = 0, swipeT = 0, swipeAtivo = false, swipeDucked = false;
+let swipeX = 0, swipeY = 0, swipeT = 0, swipeAtivo = false, swipeDucked = false, swipeId;
+// no avião um polegar dirige e o outro toca: quem arrasta é sempre o primeiro dedo
+const doisDedos = () => gameMode === 'real' && !!mundo.doisDedos;
 
 canvas.addEventListener("touchstart", e => {
     e.preventDefault();
     const t = e.changedTouches[0];
+    if (swipeAtivo && doisDedos() && t.identifier !== swipeId) { pressJump(); return; }
+    swipeId = t.identifier;
     swipeY = t.clientY;
     swipeT = Date.now();
     if (gameMode === 'fire') { fireDown(t.clientX, t.clientY); return; }
@@ -112,7 +121,8 @@ canvas.addEventListener("touchmove", e => {
     if (gameMode === 'real') {
         e.preventDefault();
         if (!swipeAtivo) return;
-        const t = e.changedTouches[0], dx = t.clientX - swipeX, dy = t.clientY - swipeY;
+        const t = doisDedos() ? Array.from(e.changedTouches).find(q => q.identifier === swipeId) : e.changedTouches[0]; if (!t) return;
+        const dx = t.clientX - swipeX, dy = t.clientY - swipeY;
         if (mundo.dedo) { if (mundo.dedo(dx, dy)) swipeDucked = true; return; }     // a neve vira conforme a distância do dedo
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
         // depois de trocar de trilha, continuar arrastando troca de novo
@@ -130,7 +140,8 @@ canvas.addEventListener("touchmove", e => {
     setDuck(true);
 }, { passive: false });
 
-function soltarToque() {
+function soltarToque(e) {
+    if (e && doisDedos() && swipeAtivo && !Array.from(e.changedTouches || []).some(t => t.identifier === swipeId)) return;
     if (gameMode === 'real') { if (swipeAtivo && !swipeDucked) pressJump(); if (mundo.dedo) mundo.dedo(null); swipeAtivo = false; swipeDucked = false; return; }
     releaseJump();
     fireUp();

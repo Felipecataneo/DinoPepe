@@ -13,7 +13,8 @@ const MAPA_FASES = {            // em pé [x, y], deitado [x, y]
     selva:  { nome: 'Selva Real',     cor: '#1f6b3a', a: [0.36, 0.845], b: [0.44, 0.45] },
     parque: { nome: 'Parque Perdido', cor: '#b5652a', a: [0.75, 0.795], b: [0.58, 0.75] },
     centro: { nome: 'Centro',         cor: '#2f6076', a: [0.77, 0.555], b: [0.73, 0.56] },
-    neve:   { nome: 'Pico Gelado',    cor: '#3b86bd', a: [0.70, 0.35], b: [0.875, 0.62] }
+    neve:   { nome: 'Pico Gelado',    cor: '#3b86bd', a: [0.70, 0.35], b: [0.875, 0.62] },
+    ceu:    { nome: 'Céu Perdido',    cor: '#c9621e', a: [0.475, 0.2], b: [0.6, 0.27] }
 };
 const MAPA_FORMAS = {
     a: { w: 640, h: 800, topo: 90, fogo: [0.24, 0.2], pico: [0.72, 0.185], rio: 0.6 },

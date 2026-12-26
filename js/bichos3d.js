@@ -102,14 +102,14 @@ function esculpir(def) {
     // dentes, garras, olhos e espinhos: peças rígidas presas a um osso
     const up = new THREE.Vector3(0, 1, 0), q4 = new THREE.Quaternion(), vv = new THREE.Vector3();
     pontas.forEach(p => {
-        const g = p.olho ? new THREE.IcosahedronGeometry(p.r, 2) : new THREE.CylinderGeometry(0, p.r, p.h, p.lados || 6, 1).translate(0, p.h / 2, 0);
+        const g = p.g ? p.g() : p.olho ? new THREE.IcosahedronGeometry(p.r, 2) : new THREE.CylinderGeometry(0, p.r, p.h, p.lados || 6, 1).translate(0, p.h / 2, 0);
         const gi = g.index ? Array.from(g.index.array) : Array.from({ length: g.attributes.position.count }, (_, i) => i), base = P.length / 3;
         q4.setFromUnitVectors(up, vv.set(...p.d).normalize());
         for (let i = 0; i < g.attributes.position.count; i++) {
             vv.fromBufferAttribute(g.attributes.position, i); if (p.fina) vv.x *= p.fina; const px = vv.x, py = vv.y, pz = vv.z; vv.applyQuaternion(q4); P.push(vv.x + p.p[0], vv.y + p.p[1], vv.z + p.p[2]);
             const olhoZ = p.olho && Math.abs(pz) < p.r * 0.24 && Math.abs(px) > 0;
             vv.fromBufferAttribute(g.attributes.normal, i).applyQuaternion(q4); No.push(vv.x, vv.y, vv.z);
-            cor.set(olhoZ ? '#080502' : p.cor); C.push(cor.r, cor.g, cor.b); SI.push(io[p.o], 0, 0, 0); SW.push(1, 0, 0, 0); LI.push(1);
+            if (p.g) cor.fromBufferAttribute(g.attributes.color, i); else cor.set(olhoZ ? '#080502' : p.cor); C.push(cor.r, cor.g, cor.b); SI.push(io[p.o], 0, 0, 0); SW.push(1, 0, 0, 0); LI.push(1);
         }
         gi.forEach(i => tri.push(base + i));
     });
