@@ -147,7 +147,7 @@ async function selvaCena(passo) {
         g() { const g = new THREE.Group(), m = new THREE.Mesh(troncao, cascaM); m.castShadow = m.receiveShadow = true; m.scale.set(18, 1.35, 1.35); m.position.y = 1.72; m.rotation.z = 0.035; g.add(m); g.m = m;
             for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(cipoG, cipoM); c.scale.set(1.2, 0.1 + hash(i) * 0.06, 1.2); c.position.set((i - 4) * 0.95, 1.32, (hash(i * 3) - 0.5) * 0.5); g.add(c); } for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(samG, samM); s.scale.setScalar(0.6); s.position.set((i - 1.5) * 2.4, 2.2, 0); g.add(s); } return g; } };
     T3.folhas = [samM, copaM, cipoM];
-    T3.kit = { fazChao, comRelevo, inst, arvG, cascaM, samG, samM, copaG, copaM, pedraG, pedraM, troncoG, troncao, g1, g2, g3 }; T3.pq = T3.rio = null;
+    T3.kit = { fazChao, comRelevo, inst, arvG, cascaM, samG, samM, cipoG, cipoM, copaG, copaM, pedraG, pedraM, troncoG, troncao, g1, g2, g3 }; T3.pq = T3.rio = null;
     T3.pecas = { p: [], t: [], g: [] }; T3.faz = faz;
     for (const k in faz) for (let i = 0; i < (k === 'g' ? 3 : 8); i++) { const m = faz[k](); m.visible = false; cena.add(m); T3.pecas[k].push(m); }
     T3.gotas = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.17, 1), new THREE.MeshStandardMaterial({ color: '#ff9a1c', emissive: '#ff7a00', emissiveIntensity: 0.9, roughness: 0.12 }), 44); T3.gotas.frustumCulled = false; cena.add(T3.gotas);
@@ -329,6 +329,7 @@ function aquecer3D() {
     if (T3.pq && mundo.id !== 'parque') outro.push(T3.pq.grupo);
     if (T3.nv && mundo.id !== 'neve') outro.push(T3.nv.grupo); else if (T3.nv) outro.push(T3.chuva, T3.po, T3.gotas, ...T3.gigantes.map(g => g.mesh));
     if (T3.cn) mundo.id !== 'centro' ? outro.push(T3.cn.grupo) : outro.push(T3.chuva, ...T3.gigantes.map(g => g.mesh));
+    if (T3.ce) { if (mundo.id !== 'ceu') outro.push(T3.ce.raiz); else outro.push(T3.chuva, T3.po, T3.gotas, T3.ceu, ...T3.gigantes.map(g => g.mesh)); }
     const mexe = o => { if (outro.includes(o)) return; if (!o.isLight) { volta.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } o.children.forEach(mexe); };
     T3.cena.children.forEach(mexe); const q = T3.gotas.count; T3.gotas.count = 44;
     T3.gl.render(T3.cena, T3.cam);

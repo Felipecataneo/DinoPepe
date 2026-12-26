@@ -170,6 +170,7 @@ function parqueVisivel(v) {
     if (T3.pq) T3.pq.grupo.visible = v;
     if (T3.nv) T3.nv.fora();
     if (T3.cn) T3.cn.some();
+    if (T3.ce && T3.ce.raiz.visible) T3.ce.fora();
     if (!v) T3.gigantes.forEach((g, i) => { g.mesh.position.x = [9.6, -9.4, 9.8][i]; g.mesh.rotation.y = [-1.25, 1.35, -1.45][i]; });
     T3.po.position.z = 0;
 }

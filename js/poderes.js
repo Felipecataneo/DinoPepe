@@ -25,7 +25,7 @@ function poderesReiniciar() {
     const s = skinAtual(); if (!s.poderes.length) return;
     // explica o poder nas duas primeiras partidas com cada skin
     const k = K('poder_' + s.id), n = Number(localStorage.getItem(k)) || 0;
-    if (n < 2) { localStorage.setItem(k, n + 1); const p = PODERES[s.poderes[0]]; toast(`${p.icone} ${p.nome}: ${gameMode === 'real' && s.poderes[0] === 'planar' ? 'você cai mais devagar' : p.como.toLowerCase()}`); }
+    if (n < 2) { localStorage.setItem(k, n + 1); const p = PODERES[s.poderes[0]], daFase = gameMode === 'real' && mundo.poderes && mundo.poderes[s.poderes[0]]; toast(`${p.icone} ${p.nome}: ${daFase ? daFase : gameMode === 'real' && s.poderes[0] === 'planar' ? 'você cai mais devagar' : p.como.toLowerCase()}`); }
 }
 
 /* ---------------- casca de gelo ---------------- */

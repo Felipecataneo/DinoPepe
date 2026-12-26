@@ -160,7 +160,7 @@ Valem na corrida, nos mundos e na Selva Real (`js/poderes.js`). Na nave e no Mod
 | Neon Cyber | Planar: segurar o pulo (na Selva, cai mais devagar) |
 | Lava Monster | Meteoro: agachar no ar quebra obstáculos no chão |
 | Ice King | Casca: aguenta uma batida e volta em 20 s |
-| Filhote de T-Rex | Secreta: pulo triplo e planar, ao juntar 6 das 18 estrelas |
+| Filhote de T-Rex | Secreta: pulo triplo e planar, ao juntar 6 das 21 estrelas |
 
 ## 🌿 Selva Real (3D)
 
@@ -196,7 +196,7 @@ Os controles são os da Selva: trocar de trilha, pular troncos e abaixar a cabe�
 
 ## 🗺️ Mapa da ilha
 
-O menu é uma ilha com as seis fases, todas abertas, e as estrelas de cada uma. Tocar num pino mostra a ficha da fase; tocar de novo, ou em **Jogar**, começa. O mapa abre na última fase jogada.
+O menu é uma ilha com as sete fases, todas abertas, e as estrelas de cada uma. Tocar num pino mostra a ficha da fase; tocar de novo, ou em **Jogar**, começa. O mapa abre na última fase jogada.
 
 Os modos originais (Correr, Nave e Fogo) ficam em **🕹️ Clássicos**, logo abaixo. Quando o desafio do dia é de um deles, a seção avisa.
 
@@ -248,6 +248,23 @@ Descida de snowboard que pode ser jogada **com o corpo**, pela câmera, ou com o
 * `js/lib/pose/` tem ~15 MB (~8 MB comprimidos), baixados só por quem escolhe a câmera.
 * **Usar a câmera em outra fase:** `js/corpo.js` cuida da escolha, da calibração, da contagem e de quem sai da imagem. O contrato está no comentário "a partida com o corpo".
 
+## 🛩️ Céu Perdido (3D, de avião)
+
+O Dino foge da ilha num monomotor de cabine aberta, com os pterossauros atrás.
+
+1. **A Decolagem**: a T-Rex acha a pista. Depois, o cânion: rochedos, arcos de pedra e pontes de cipó
+2. **O Ninhal**: tempestade, e o bando mergulha de cima. A mira amarela avisa, a vermelha é o bote
+3. **O Rei dos Céus**: mar aberto e o Quetzalcoatlus. Saia da mira e, quando ela ficar **verde**, toque: o avião faz um looping e ele bate no rochedo. São três batidas
+
+| Movimento | Com o dedo | Teclado | Mouse |
+|---|---|---|---|
+| Voar | arraste: o avião segue o dedo | setas ou WASD | arraste |
+| Girar (espanta e desvia) ou looping | toque, até com o outro polegar | espaço | clique |
+
+* `js/ceu.js` tem as regras e o percurso, `js/ceu3d.js` a cena, `js/aviao3d.js` o avião e `js/ptero3d.js` os pterossauros.
+* **Tudo é gerado por código**, sem modelo nem imagem baixada: motor radial de 7 cilindros, rebites, cabos, painel com ponteiros que marcam rotação, velocidade e altitude. Ailerons, leme e profundor se movem com o comando.
+* É a fase 3D mais pesada: até ~340 mil triângulos por quadro no cânion, contra ~200 a 300 mil das outras.
+
 ### Refazer o `js/lib/three.js`
 
 Three.js 0.188.0, recortada com `esbuild --bundle --minify --format=iife --global-name=THREE --legal-comments=eof --target=es2020` a partir de um arquivo que reexporta só as classes usadas. Classe nova da Three.js exige gerar o arquivo de novo.
@@ -276,7 +293,7 @@ comuns que dividem o escopo global, então a **ordem importa**. Script novo prec
 Jogadores simulados jogam cada fase inteira, com vários tempos de reação, e acusam erro se morrerem mais do que o limite. Precisa de Node e do Playwright com o Chromium (`npm i --no-save playwright && npx playwright install chromium`).
 
 ```
-node testes/rodar.js               # todas as fases, ~1 min e meio
+node testes/rodar.js               # todas as fases, ~2 min
 node testes/rodar.js selva neve    # só algumas
 ```
 
@@ -285,6 +302,7 @@ node testes/rodar.js selva neve    # só algumas
 | `selva`, `parque` | troca de trilha, pula e abaixa com a reação pedida |
 | `centro` | pontos de corpo falsos, como se viessem da câmera: lenta, tremendo, pessoa que sai da imagem |
 | `neve` | toques e arrastos que passam por `controles.js` |
+| `ceu` | arrasta o avião, gira e faz os loopings por toques em `controles.js`, com um dedo e com dois. Um caso confere que os 80% de âmbar são possíveis |
 | `vulcao`, `vale` | experimenta cada pulo adiantando o jogo alguns quadros. Prova que a fase é **possível**, não que está fácil: ele compensa um pulo pior melhor do que gente |
 | `camera` | o detector de verdade, com a câmera de mentira do navegador |
 
