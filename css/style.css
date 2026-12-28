@@ -713,6 +713,11 @@ body.cinematic #duckBtn { opacity: 0; pointer-events: none; }
 .mf-txt small { display: block; margin-top: 2px; min-height: 2.5em; font-size: 12px; line-height: 1.25; color: rgba(255,255,255,.82); }
 #mfMetas { margin-top: 5px; font-size: 11.5px; line-height: 1.5; color: var(--dim); }
 @media (max-height: 480px) { #mfMetas { display: none; } .mapa-ficha { padding: 7px 10px 7px 14px; } #mapaJogar { padding: 11px 18px; } }
+#mfModo { display: flex; gap: 6px; margin-top: 8px; }
+#mfModo[hidden] { display: none; }
+#mfModo button { padding: 9px 13px; border-radius: 10px; border: 1px solid var(--stroke-2); background: none; color: var(--txt); font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1; cursor: pointer; }
+#mfModo button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1c1400; }
+#mfModo button[aria-disabled="true"] { opacity: .55; }
 #mfMetas .ok { color: var(--gold); font-weight: 700; }
 #mapaJogar { flex: none; padding: 15px 18px; }
 #classicosBtn { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; padding: 11px 14px; border-radius: 14px; border: 1px dashed var(--stroke-2); background: none; color: var(--txt); font-family: inherit; text-align: left; font-size: 20px; cursor: pointer; }

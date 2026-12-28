@@ -173,7 +173,7 @@ function finishScoreboard() {
 
     document.getElementById("goModeTag").textContent =
         sessionMode === 'fire' ? `🔥 Modo Fogo · onda ${fire.wave}`
-        : sessionMode === 'mundo' ? `${mundo.icone} ${mundo.trechos[mu.trecho].nome}`
+        : sessionMode === 'mundo' ? `${mu.dificil ? '👑 Difícil · ' : mundo.icone + ' '}${mundo.trechos[mu.trecho].nome}`
         : sessionMode === 'ship' ? '🚀 Modo Nave'
         : gameMode === 'ship' ? '🦖 Corrida → 🚀 Espaço'
         : '🦖 Corrida';

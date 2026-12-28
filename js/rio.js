@@ -7,6 +7,8 @@
      3. sai na hora, e quem bate na árvore é ele. Na terceira, cai.
    Se o Dino não estava no verde, ele morde o vazio e outra árvore vem.
 
+   No Difícil ele mira mais tarde, varre mais vezes e as árvores vêm em trilhas sorteadas.
+
    Usa o motor da Selva: "sel" é o jogador e sel.esp é o Espinossauro.
    Estados: nada → surge → corre ⇄ (garra → varre) | isca → bate → volta → nada ; caido ; pegou
    ========================================================================= */
@@ -16,7 +18,7 @@ const espNovo = () => ({ est: 'fora', t: 0, x: 5.2, y: ESP_NADA, z: -14, yaw: 0,
 const rioAtaca = () => ['surge', 'corre', 'garra', 'varre', 'isca', 'bate', 'caido'].includes(sel.esp.est);
 function rioComecar() { Object.assign(sel.esp, espNovo(), { est: 'nada' }); }
 function rioEmboscada() {
-    const e = sel.esp; rexMuda(e, 'surge'); e.erros = 0; e.garras = e.golpes ? 1 : 0;
+    const e = sel.esp; rexMuda(e, 'surge'); e.erros = 0; e.garras = mu.dificil ? e.golpes + 1 : e.golpes ? 1 : 0;
     sel.camAlvo = 1; sel.faixa = 0; rioEspirra(e.x, e.z, 1.4);
 }
 // quadros até a árvore chegar ao Dino (negativo = já passou)
@@ -55,14 +57,14 @@ function rioTick() {
         if (e.t > 26) { if (e.garras > 0) { e.garras--; e.alvo = 'baixo'; rexMuda(e, 'garra'); rugido(false); selvaAviso('⬆ PULE A VARRIDA!', 55); } else if (!e.arv || e.arv.d < mu.dist - 6) rioIsca(); }
     } else if (e.est === 'garra') {
         z = -8.6; x = 1.7; baixo = 1.2; boca = clamp(e.t / 30, 0, 1);
-        if (e.t > 56) { rexMuda(e, 'varre'); noise({ dur: 0.3, vol: 0.2, filter: 500, filterEnd: 1800 }); }
+        if (e.t > (mu.dificil ? 38 : 56)) { rexMuda(e, 'varre'); noise({ dur: 0.3, vol: 0.2, filter: 500, filterEnd: 1800 }); }
     } else if (e.est === 'varre') {
         z = -5.9; vz = 0.24; vx = 0.2; baixo = 1.25; boca = e.t < 11 ? 1 : 0; x = Math.cos(clamp(e.t / 30, 0, 1) * Math.PI) * 1.7;
         if (e.t >= 14 && e.t <= 19 && sel.y < 0.45) selvaFerir();
         if (e.t > 30) { rexMuda(e, 'corre'); if (mu.inv <= 0) { score += 15; addCombo(); } }
     } else if (e.est === 'isca') {
         const f = rioFalta(e), bote = f < 7;
-        if (!e.mira && f <= 62) {
+        if (!e.mira && f <= (mu.dificil ? 44 : 62)) {
             // mira onde o Dino está agora: se é a trilha da árvore, a armadilha pegou
             e.mira = true; e.alvo = [sel.faixa]; e.certo = sel.faixa === a.l; rugido(false);
             selvaAviso(e.certo ? '🔴 AGORA SAIA!' : 'SAIA DO VERMELHO!', 55);
@@ -92,10 +94,10 @@ function rioTick() {
     e.boca += (boca - e.boca) * 0.2; e.baixo += (baixo - e.baixo) * 0.15;
 }
 function rioIsca() {
-    const e = sel.esp; let l = RIO_ARVORES[e.n++ % RIO_ARVORES.length];
+    const e = sel.esp; let l = mu.dificil ? Math.floor(Math.random() * 3) - 1 : RIO_ARVORES[e.n % RIO_ARVORES.length]; e.n++;
     // quem já errou duas vezes ganha a árvore na trilha em que está: basta esperar e sair
-    if (e.erros > 1) l = sel.faixa;
-    e.arv = { d: mu.dist + gameSpeed * (e.n === 1 ? 175 : 150), l, cai: 0 }; e.mira = false; e.certo = false; rexMuda(e, 'isca');
+    if (e.erros > 1 && !mu.dificil) l = sel.faixa;
+    e.arv = { d: mu.dist + gameSpeed * (e.n === 1 ? 175 : mu.dificil ? 120 : 150), l, cai: 0 }; e.mira = false; e.certo = false; rexMuda(e, 'isca');
     selvaAviso('🌳 FIQUE NO VERDE!', 80); tone({ freq: 660, freqEnd: 990, dur: 0.22, type: 'triangle', vol: 0.12 });
 }
 function rioBateu(e) {

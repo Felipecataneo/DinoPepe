@@ -7,6 +7,7 @@
      planar  segurar o pulo na descida abre as asas (na Selva, cai devagar)
      meteoro agachar no ar mergulha e quebra o que está perto no chão
      casca   aguenta uma batida e se refaz sozinha
+   No Modo Difícil nenhum vale: lá conta só o jogador.
    ========================================================================= */
 const PODERES = {
     ima:     { icone: '🧲', nome: 'Ímã',         como: 'As moedas perto vêm até você' },
@@ -18,11 +19,12 @@ const PODERES = {
 const CASCA_RECARGA = 1200, IMA_RAIO = 120, METEORO_RAIO = 190, ESTRELAS_SECRETA = 6;
 
 function skinAtual() { return skinShop.find(s => s.id === currentSkin) || skinShop[0]; }
-function temPoder(p) { return (modoCorrida() || gameMode === 'real') && skinAtual().poderes.includes(p); }
+const semPoderes = () => mu.dificil && (gameMode === 'real' || gameMode === 'mundo');
+function temPoder(p) { return (modoCorrida() || gameMode === 'real') && !semPoderes() && skinAtual().poderes.includes(p); }
 
 function poderesReiniciar() {
     dino.terceiro = false; dino.planando = false; dino.meteoro = false; dino.gelo = 0;
-    const s = skinAtual(); if (!s.poderes.length) return;
+    const s = skinAtual(); if (!s.poderes.length || semPoderes()) return;
     // explica o poder nas duas primeiras partidas com cada skin
     const k = K('poder_' + s.id), n = Number(localStorage.getItem(k)) || 0;
     if (n < 2) { localStorage.setItem(k, n + 1); const p = PODERES[s.poderes[0]], daFase = gameMode === 'real' && mundo.poderes && mundo.poderes[s.poderes[0]]; toast(`${p.icone} ${p.nome}: ${daFase ? daFase : gameMode === 'real' && s.poderes[0] === 'planar' ? 'você cai mais devagar' : p.como.toLowerCase()}`); }
