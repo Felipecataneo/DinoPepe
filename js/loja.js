@@ -155,6 +155,7 @@ function renderShop() {
     }
 }
 
+const perfilEstrelas = slot => Object.values(MUNDOS).reduce((t, m) => { const e = Number(localStorage.getItem(`dinopepe_${slot}_${m.estrelasKey}`)) || 0; return t + (e & 1) + (e >> 1 & 1) + (e >> 2 & 1); }, 0);
 function renderPerfis() {
     const box = document.getElementById('perfis');
     if (!box) return;
@@ -164,7 +165,7 @@ function renderPerfis() {
         const nome = salvo || `Jogador ${i + 1}`;
         const div = document.createElement('button');
         div.className = 'perfil' + (slot === profile ? ' on' : '');
-        div.innerHTML = `<div class="pn">${esc(nome)}${slot === profile ? ' ✎' : ''}</div><div class="pb">🏆 <b>${profileBest(slot).toLocaleString('pt-BR')}</b></div>`;
+        div.innerHTML = `<div class="pn">${esc(nome)}${slot === profile ? ' ✎' : ''}</div><div class="pb">⭐ <b>${perfilEstrelas(slot)}/${Object.keys(MUNDOS).length * 3}</b><br>🏆 <b>${profileBest(slot).toLocaleString('pt-BR')}</b></div>`;
         div.onclick = async () => {
             if (slot === profile) {
                 const novo = await pedirNome(salvo);

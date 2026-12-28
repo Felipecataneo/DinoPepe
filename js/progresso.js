@@ -59,8 +59,9 @@ let totalCoins = savedTotalCoins;
    começa com o saldo atual: é o mínimo que comprovadamente ganhou. */
 let lifetimeCoins = Math.max(Number(localStorage.getItem(K("coins_total"))) || 0, savedTotalCoins);
 
+let porSalvar = false;          // moedas ganhas que ainda não foram para o aparelho
 function ganharMoedas(n) {
-    totalCoins += n;
+    totalCoins += n; porSalvar = true;
     lifetimeCoins += n;
     if (lifetimeCoins >= 100) unlockAchievement('collector');
     if (lifetimeCoins >= 1000) unlockAchievement('millionaire');
@@ -175,7 +176,11 @@ function addCombo() {
     if (combo === 10) unlockAchievement('combo_king');
 }
 
+/* O celular fecha a página sem avisar: ao pausar, sair ou trocar de app, guarda o que falta.
+   Só grava se ganhou algo, para uma aba velha esquecida não passar por cima do progresso novo. */
+function salvarParcial() { if (porSalvar) saveGameData(); ckGuardar(); }
 function saveGameData() {
+    porSalvar = false;
     localStorage.setItem(K("coins"), totalCoins);
     localStorage.setItem(K("coins_total"), lifetimeCoins);
     localStorage.setItem(K("hat"), currentHat);

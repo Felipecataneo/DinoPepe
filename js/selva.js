@@ -99,7 +99,7 @@ async function abrir3D(m) {
         if (T3.rio) T3.rio.grupo.visible = m.id === 'selva';
         mundo = m;
         gameMode = 'real'; sessionMode = 'mundo';
-        mu.ck = 0; mu.venceu = false;
+        ckAbrir();
         selvaMostrar(true);
         mundo.reiniciar();
         gamePaused = true;

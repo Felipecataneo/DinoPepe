@@ -715,11 +715,15 @@ body.cinematic #duckBtn { opacity: 0; pointer-events: none; }
 @media (max-height: 480px) { #mfMetas { display: none; } .mapa-ficha { padding: 7px 10px 7px 14px; } #mapaJogar { padding: 11px 18px; } }
 #mfModo { display: flex; gap: 6px; margin-top: 8px; }
 #mfModo[hidden] { display: none; }
-#mfModo button { padding: 9px 13px; border-radius: 10px; border: 1px solid var(--stroke-2); background: none; color: var(--txt); font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1; cursor: pointer; }
+#mfModo button { padding: 9px 11px; white-space: nowrap; border-radius: 10px; border: 1px solid var(--stroke-2); background: none; color: var(--txt); font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1; cursor: pointer; }
 #mfModo button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1c1400; }
 #mfModo button[aria-disabled="true"] { opacity: .55; }
 #mfMetas .ok { color: var(--gold); font-weight: 700; }
-#mapaJogar { flex: none; padding: 15px 18px; }
+#mapaJogar { padding: 15px 18px; }
+#mapaJogar.ck { padding: 14px 11px; font-size: 13px; letter-spacing: .5px; }
+.mf-ir { flex: none; display: grid; gap: 9px; justify-items: center; }
+#mfComeco { padding: 8px 10px; border: 0; background: none; color: rgba(255,255,255,.82); font-family: inherit; font-size: 12px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+#mfComeco[hidden] { display: none; }
 #classicosBtn { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; padding: 11px 14px; border-radius: 14px; border: 1px dashed var(--stroke-2); background: none; color: var(--txt); font-family: inherit; text-align: left; font-size: 20px; cursor: pointer; }
 #classicosBtn .cl-t { flex: 1; }
 #classicosBtn b { display: block; font-size: 13.5px; }

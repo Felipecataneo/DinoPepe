@@ -31,7 +31,7 @@ const MUNDO_INV = 95;
 const mu = {
     dist: 0, trecho: 0, segs: [], ents: [], moedas: [], inicio: [0, 0, 0], fimArena: 0,
     inv: 0, ck: 0, usouCk: false, pegas: new Set(), sob: null,
-    fim: false, venceu: false, novas: 0, dificil: false,
+    fim: false, venceu: false, novas: 0, dificil: false, retoma: null, ckVisto: 0,
     // próprios de cada mundo
     vidas: 0, mares: [], chefe: null, tiros: [], relampago: 0, trex: null
 };
@@ -72,14 +72,31 @@ function mundoPiso(pesAntes) {
 }
 
 /* ---------------- começo / checkpoint ---------------- */
-function startMundo(id, dificil = false) {
+/* O checkpoint também fica guardado: o celular descarta a página de quem troca de app.
+   Continuar conta como usar checkpoint, então não dá a 2ª estrela. O Difícil não tem. */
+function ckGuardar() {
+    if ((gameMode !== 'mundo' && gameMode !== 'real') || mu.dificil || mu.venceu || !(mu.ck > 0)) return;
+    localStorage.setItem(K('ck_' + mundo.id), JSON.stringify({ ck: mu.ck, pegas: [...mu.pegas] }));
+}
+function ckLer(id) {
+    try { const r = JSON.parse(localStorage.getItem(K('ck_' + id))); return r && (r.ck === 1 || r.ck === 2) && Array.isArray(r.pegas) ? r : null; } catch (e) { return null; }
+}
+function ckAbrir() {
+    const r = mu.retoma; mu.retoma = null;
+    mu.ck = r ? r.ck : 0; mu.venceu = false;
+    if (r) mu.pegas = new Set(r.pegas);
+}
+function startMundo(id, dificil = false, continuar = false) {
+    // pede ao navegador para não apagar os dados do jogo quando faltar espaço
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     mu.dificil = !!(dificil && MUNDOS[id].dificil);
+    mu.retoma = continuar && !mu.dificil ? ckLer(id) : null;
     MUNDOS[id].recorde = undefined;                                // cada dificuldade tem o seu
     if (MUNDOS[id].iniciar) { MUNDOS[id].iniciar(); return; }     // a Selva tem motor próprio, em 3D
     unlockAudio();
     mundo = MUNDOS[id];
     gameMode = 'mundo'; sessionMode = 'mundo';
-    mu.ck = 0; mu.venceu = false;
+    ckAbrir();
     mundoReiniciar();
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         DeviceOrientationEvent.requestPermission().catch(console.error);
@@ -270,7 +287,7 @@ function mundoVencer(bonus) {
     const ganhou = 1 | (mu.usouCk ? 0 : 2) | (mu.pegas.size >= mu.moedas.length * 0.8 ? 4 : 0);
     mu.novas = ganhou;
     if (mu.dificil) localStorage.setItem(K(mundo.estrelasKey + '_dificil_coroa'), 1);
-    else localStorage.setItem(K(mundo.estrelasKey), mundoEstrelas(mundo) | ganhou);
+    else { localStorage.setItem(K(mundo.estrelasKey), mundoEstrelas(mundo) | ganhou); localStorage.removeItem(K('ck_' + mundo.id)); }
     unlockAchievement(mundo.id);
     conferirSecreta();
     phaseSound();

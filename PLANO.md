@@ -34,7 +34,7 @@ Ver no celular, na Selva: ele entende sozinho que o verde é para ficar e o verm
 
 ## 3. Não perder o progresso
 
-Estrelas, moedas e recordes ficam só no aparelho. Limpar os dados do navegador apaga tudo, e o iPhone pode apagar sozinho os dados de um site que fica dias sem uso.
+Estrelas, moedas e recordes ficam só no aparelho. As perdas dentro do mesmo aparelho (sair no meio, trocar de app, versão nova) foram corrigidas. O que falta é levar o progresso para outro lugar. Limpar os dados do navegador apaga tudo, e o iPhone pode apagar sozinho os dados de um site que fica dias sem uso.
 
 * **Código de progresso:** um texto curto para copiar no celular e colar no computador. Sem conta e sem servidor.
 * **Link de desafio:** "fiz 4.200 no Parque, me vença". Quem abre joga a mesma fase tentando bater a marca. É o jeito simples de tio e sobrinho competirem de longe.

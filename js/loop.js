@@ -40,6 +40,7 @@ function tick() {
     // --- mundos (vulcão, vale...) e a selva em 3D ---
     if (gameMode === 'mundo' || gameMode === 'real') {
         if (gameMode === 'real') { if (!gamePaused) mundo.tick(); } else if (!gamePaused) mundoTick();
+        if (mu.ck !== mu.ckVisto) { mu.ckVisto = mu.ck; salvarParcial(); }
         if (gameOver && deathTimer > 0) {
             deathTimer--;
             if (deathTimer === 0) showGameOver();

@@ -302,6 +302,15 @@ Sem build: o `index.html` carrega `css/style.css` e os scripts de `js/` em ordem
 comuns que dividem o escopo global, então a **ordem importa**. Script novo precisa entrar no
 `index.html` **e** na lista `CODE` do `sw.js`, senão falta quando o jogo está offline.
 
+## 💾 O que fica salvo
+
+Tudo fica no `localStorage` do aparelho, separado por perfil. Nada passa de um aparelho, navegador ou endereço para outro.
+
+* **Ao vencer:** estrelas, recorde, moedas, XP e skins.
+* **Ao pausar, sair ou trocar de app:** as moedas já ganhas na partida (`salvarParcial`).
+* **Em cada checkpoint:** o trecho e as moedas da fase (`ck_<fase>`). O mapa passa a mostrar **Continuar** e **↺ Do começo**. Continuar conta como usar checkpoint, e o Difícil não tem.
+* **Versão nova** só recarrega a página quando o jogador volta ao menu.
+
 ## 🧪 Testes
 
 Jogadores simulados jogam cada fase inteira, com vários tempos de reação, e acusam erro se morrerem mais do que o limite. Precisa de Node e do Playwright com o Chromium (`npm i --no-save playwright && npx playwright install chromium`).
@@ -318,6 +327,7 @@ node testes/rodar.js selva neve    # só algumas
 | `neve` | toques e arrastos que passam por `controles.js` |
 | `ceu` | arrasta o avião, gira e faz os loopings por toques em `controles.js`, com um dedo e com dois. Um caso confere que os 80% de âmbar são possíveis |
 | `vulcao`, `vale` | experimenta cada pulo adiantando o jogo alguns quadros. Prova que a fase é **possível**, não que está fácil: ele compensa um pulo pior melhor do que gente |
+| `salvar` | derruba a página como um celular faria e confere moedas, checkpoints, estrelas e a chegada de uma versão nova |
 | `camera` | o detector de verdade, com a câmera de mentira do navegador |
 
 O relógio e o sorteio são fixos, então o resultado não muda sozinho. `RAIZ=/outra/pasta` testa outra cópia do jogo, para comparar antes e depois. Nada disso vai para o site (`.vercelignore`). Corrida, Nave e Modo Fogo ainda não têm teste.
