@@ -16,6 +16,9 @@
      nivel()                      altura do líquido em relação ao chão
      antes(b), depois(b)          lógica própria a cada passo
      barra(), desenhar()          HUD e cena
+     dificil {vel, meta, chamada} opcional: a fase tem Modo Difícil (mu.dificil), com a velocidade
+                                  multiplicada por vel. Abre para quem já venceu a fase
+     progresso()                  0 a 100, para mostrar até onde foi no Difícil
 
    Medidas em QUADROS de corrida (q), convertidas para px pela velocidade do
    trecho: um buraco de 16q pede o mesmo pulo em qualquer velocidade.
@@ -28,7 +31,7 @@ const MUNDO_INV = 95;
 const mu = {
     dist: 0, trecho: 0, segs: [], ents: [], moedas: [], inicio: [0, 0, 0], fimArena: 0,
     inv: 0, ck: 0, usouCk: false, pegas: new Set(), sob: null,
-    fim: false, venceu: false, novas: 0,
+    fim: false, venceu: false, novas: 0, dificil: false,
     // próprios de cada mundo
     vidas: 0, mares: [], chefe: null, tiros: [], relampago: 0, trex: null
 };
@@ -69,7 +72,9 @@ function mundoPiso(pesAntes) {
 }
 
 /* ---------------- começo / checkpoint ---------------- */
-function startMundo(id) {
+function startMundo(id, dificil = false) {
+    mu.dificil = !!(dificil && MUNDOS[id].dificil);
+    MUNDOS[id].recorde = undefined;                                // cada dificuldade tem o seu
     if (MUNDOS[id].iniciar) { MUNDOS[id].iniciar(); return; }     // a Selva tem motor próprio, em 3D
     unlockAudio();
     mundo = MUNDOS[id];
@@ -248,18 +253,24 @@ function mundoRachar(q) {
 
 /* ---------------- vitória, estrelas e telas ---------------- */
 function mundoEstrelas(m) { return Number(localStorage.getItem(K(m.estrelasKey))) || 0; }   // 3 bits, um por meta
+/* Modo Difícil: tudo dele fica em chaves próprias, sem tocar nas estrelas nem no recorde normais */
+const mundoChave = m => m.recordeKey + (mu.dificil ? '_dificil' : '');
+const dificilAberto = m => !!m.dificil && (mundoEstrelas(m) & 1) === 1;
+const dificilLer = (m, o) => Number(localStorage.getItem(K(m.estrelasKey + '_dificil_' + o))) || 0;       // 'coroa' ou 'pct'
+const mundoVel = (i = mu.trecho) => mundo.trechos[i].vel * (mu.dificil ? mundo.dificil.vel : 1);
 function mundoRecorde(m) {
-    if (m.recorde === undefined) m.recorde = Number(localStorage.getItem(K(m.recordeKey))) || 0;
+    if (m.recorde === undefined) m.recorde = Number(localStorage.getItem(K(mundoChave(m)))) || 0;
     return m.recorde;
 }
-function salvarRecordeMundo(pts) { mundo.recorde = pts; localStorage.setItem(K(mundo.recordeKey), pts); }
+function salvarRecordeMundo(pts) { mundo.recorde = pts; localStorage.setItem(K(mundoChave(mundo)), pts); }
 
 function mundoVencer(bonus) {
     mu.venceu = true;
     score += 300 + bonus;
     const ganhou = 1 | (mu.usouCk ? 0 : 2) | (mu.pegas.size >= mu.moedas.length * 0.8 ? 4 : 0);
     mu.novas = ganhou;
-    localStorage.setItem(K(mundo.estrelasKey), mundoEstrelas(mundo) | ganhou);
+    if (mu.dificil) localStorage.setItem(K(mundo.estrelasKey + '_dificil_coroa'), 1);
+    else localStorage.setItem(K(mundo.estrelasKey), mundoEstrelas(mundo) | ganhou);
     unlockAchievement(mundo.id);
     conferirSecreta();
     phaseSound();
@@ -271,9 +282,16 @@ function mundoVencer(bonus) {
 
 function mundoTelaFinal() {
     const el = document.getElementById('goStars');
-    document.getElementById('goTitle').textContent = mu.venceu ? mundo.vitoria : 'Quase lá!';
+    document.getElementById('goTitle').textContent = mu.venceu ? mundo.vitoria : mu.dificil && mundo.progresso() < 60 ? 'Fim de jogo' : 'Quase lá!';
     document.getElementById('restartBtn').textContent = mu.venceu ? 'Jogar de novo' : mu.ck > 0 ? '🚩 Do checkpoint' : 'Tentar de novo';
-    el.hidden = !mu.venceu;
+    el.hidden = !mu.venceu && !mu.dificil;
+    if (mu.dificil) {
+        // sem checkpoint, o que conta é ter ido mais longe
+        const p = mu.venceu ? 100 : mundo.progresso(), antes = dificilLer(mundo, 'pct');
+        if (p > antes) localStorage.setItem(K(mundo.estrelasKey + '_dificil_pct'), p);
+        el.innerHTML = mu.venceu ? `<div>👑 ${mundo.dificil.meta}</div>` : `<div>💀 Você foi até ${p}%${p > antes && antes ? ' · seu melhor!' : antes > p ? ` · melhor: ${antes}%` : ''}</div>`;
+        return;
+    }
     el.innerHTML = mundo.estrelas.map((t, i) => `<div class="${mu.novas >> i & 1 ? '' : 'off'}">⭐ ${t}${i === 2 ? ` (${mu.pegas.size}/${mu.moedas.length})` : ''}</div>`).join('');
 }
 

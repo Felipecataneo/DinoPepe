@@ -1,7 +1,7 @@
 /* Roda os testes em paralelo:  node testes/rodar.js [fase...]
    Sem argumento, roda todas. Sai com erro se algum caso passar do limite. */
 const { spawn } = require('child_process'), os = require('os'), path = require('path');
-const PARTES = { selva: 3, parque: 2, centro: 4, neve: 2, ceu: 3, vulcao: 1, vale: 1, camera: 1 };
+const PARTES = { selva: 4, parque: 2, centro: 4, neve: 2, ceu: 3, vulcao: 1, vale: 1, camera: 1 };
 const fases = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PARTES), fila = fases.flatMap(f => Array.from({ length: PARTES[f] }, (_, i) => [f, `${i + 1}/${PARTES[f]}`]));
 const t0 = Date.now(); let vivos = 0, ruim = 0;
 const proximo = () => {

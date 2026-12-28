@@ -20,7 +20,7 @@ const MAPA_FORMAS = {
     a: { w: 640, h: 800, topo: 90, fogo: [0.24, 0.2], pico: [0.72, 0.185], rio: 0.6 },
     b: { w: 1320, h: 600, topo: 70, fogo: [0.14, 0.32], pico: [0.85, 0.33], rio: 0.66 }
 };
-const mp = { feito: {}, forma: '', sel: '' };
+const mp = { feito: {}, forma: '', sel: '', dificil: false };
 
 const mapaForma = () => window.innerWidth >= 700 ? 'b' : 'a';
 const mapaSuave = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -127,6 +127,8 @@ function mapaMontar() {
     const dn = document.createElement('div'); dn.id = 'mapaDino'; dn.textContent = '🦖'; ilha.appendChild(dn);
     mp.fumo = [0, 1, 2].map(i => { const s = document.createElement('div'); s.className = 'fumaca'; s.style.animationDelay = -i * 1.67 + 's'; ilha.appendChild(s); return s; });
     document.getElementById('mapaJogar').onclick = mapaJogar;
+    document.getElementById('mfNormal').onclick = () => { mp.dificil = false; mapaEscolher(mp.sel); };
+    document.getElementById('mfDificil').onclick = () => { if (!dificilAberto(MUNDOS[mp.sel])) return toast('🔒 Vença a fase no Normal para abrir o Difícil'); mp.dificil = true; mapaEscolher(mp.sel); };
     const cb = document.getElementById('classicosBtn'); cb.onclick = () => { const c = document.getElementById('classicos'); c.hidden = !c.hidden; cb.setAttribute('aria-expanded', String(!c.hidden)); if (!c.hidden) c.lastElementChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
     window.addEventListener('resize', mapaDesenhar);
     mapaDesenhar();
@@ -147,23 +149,26 @@ function mapaDesenhar() {
 }
 function mapaDinoVai() { const p = MAPA_FASES[mp.sel].pino, d = document.getElementById('mapaDino'); d.style.left = p.style.left; d.style.top = p.style.top; }
 function mapaEscolher(id) {
-    const m = MUNDOS[id], e = mundoEstrelas(m), rec = Number(localStorage.getItem(K(m.recordeKey))) || 0; mp.sel = id;
+    const m = MUNDOS[id], e = mundoEstrelas(m), dif = mp.dificil && dificilAberto(m), rec = Number(localStorage.getItem(K(m.recordeKey + (dif ? '_dificil' : '')))) || 0; mp.sel = id;
     for (const o in MAPA_FASES) { MAPA_FASES[o].pino.classList.toggle('sel', o === id); MAPA_FASES[o].pino.setAttribute('aria-pressed', String(o === id)); }
     document.getElementById('mfNome').textContent = m.icone + ' ' + m.nome;
-    document.getElementById('mfInfo').textContent = m.chamada + (rec ? ` · 🏆 ${rec.toLocaleString('pt-BR')}` : '');
-    document.getElementById('mfMetas').innerHTML = m.estrelas.map((t, i) => `<div class="${e >> i & 1 ? 'ok' : ''}"><span class="${e >> i & 1 ? '' : 'off'}">⭐</span> ${t}</div>`).join('');
+    document.getElementById('mfInfo').textContent = (dif ? m.dificil.chamada : m.chamada) + (rec ? ` · 🏆 ${rec.toLocaleString('pt-BR')}` : '');
+    const modo = document.getElementById('mfModo'), bn = document.getElementById('mfNormal'), bd = document.getElementById('mfDificil'), abre = dificilAberto(m);
+    modo.hidden = !m.dificil; bn.setAttribute('aria-pressed', String(!dif)); bd.setAttribute('aria-pressed', String(dif)); bd.setAttribute('aria-disabled', String(!abre)); bd.textContent = (abre ? '👑' : '🔒') + ' Difícil';
+    const pct = dif ? dificilLer(m, 'pct') : 0, coroa = dif && dificilLer(m, 'coroa');
+    document.getElementById('mfMetas').innerHTML = dif ? `<div class="${coroa ? 'ok' : ''}"><span class="${coroa ? '' : 'off'}">👑</span> ${m.dificil.meta}${pct && !coroa ? ` · melhor: ${pct}%` : ''}</div>` : m.estrelas.map((t, i) => `<div class="${e >> i & 1 ? 'ok' : ''}"><span class="${e >> i & 1 ? '' : 'off'}">⭐</span> ${t}</div>`).join('');
     document.getElementById('mapaFicha').style.setProperty('--c', MAPA_FASES[id].cor);
     mapaDinoVai();
 }
-function mapaJogar() { localStorage.setItem(K('ultima_fase'), mp.sel); startMundo(mp.sel); }
+function mapaJogar() { localStorage.setItem(K('ultima_fase'), mp.sel); startMundo(mp.sel, mp.dificil && dificilAberto(MUNDOS[mp.sel])); }
 // chamado sempre que o menu aparece ou troca o jogador
 function mapaAtualizar() {
     if (!MAPA_FASES.vulcao.pino) mapaMontar();
     // o desafio do dia pode ser de um dos modos clássicos
     const d = desafioDeHoje(); document.querySelector('#classicosBtn small').textContent = ['espaco', 'fogo', 'destruir'].includes(d.id) && localStorage.getItem(K('desafio_' + d.chave)) !== '1' ? '🎯 O desafio de hoje é aqui' : 'Os modos de quando o jogo começou';
-    let total = 0, falta = '';
-    for (const id in MAPA_FASES) { const e = mundoEstrelas(MUNDOS[id]); let s = ''; for (let i = 0; i < 3; i++) { total += e >> i & 1; s += `<span class="${e >> i & 1 ? '' : 'off'}">⭐</span>`; } MAPA_FASES[id].pino.querySelector('.ps').innerHTML = s; if (!falta && e !== 7) falta = id; }
-    document.getElementById('mapaTotal').textContent = `⭐ ${total}/${Object.keys(MAPA_FASES).length * 3}`;
+    let total = 0, falta = '', coroas = 0, abertas = 0;
+    for (const id in MAPA_FASES) { const e = mundoEstrelas(MUNDOS[id]); let s = ''; for (let i = 0; i < 3; i++) { total += e >> i & 1; s += `<span class="${e >> i & 1 ? '' : 'off'}">⭐</span>`; } if (dificilAberto(MUNDOS[id])) { abertas++; if (dificilLer(MUNDOS[id], 'coroa')) { coroas++; s += '👑'; } } MAPA_FASES[id].pino.querySelector('.ps').innerHTML = s; if (!falta && e !== 7) falta = id; }
+    document.getElementById('mapaTotal').textContent = `⭐ ${total}/${Object.keys(MAPA_FASES).length * 3}` + (abertas ? ` · 👑 ${coroas}/${abertas}` : '');
     // abre na última fase jogada; sem nenhuma, na primeira com estrela por ganhar
     const u = localStorage.getItem(K('ultima_fase')); mapaEscolher(MAPA_FASES[u] ? u : falta || 'vulcao');
 }

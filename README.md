@@ -180,6 +180,20 @@ Arraste para os lados para trocar de trilha, toque para pular e arraste para bai
 
 Conferido com jogadores simulados: com reação de até 0,6 s vence sempre sem morrer, e quem ignora a trilha verde também passa. Falta ver gente jogando e medir a fluidez num celular de verdade.
 
+### 👑 Modo Difícil
+
+Abre para quem já venceu a fase no Normal. O botão fica na ficha da fase, no mapa.
+
+* **1 coração, sem checkpoint** e 35% mais rápido.
+* **A rota é sorteada a cada partida**, e o T-Rex mira onde o Dino está. Decorar não adianta.
+* O Espinossauro mira mais tarde e varre mais vezes, e a árvore não vem mais na trilha do Dino depois de dois erros.
+* **Poder de skin não vale**: a Casca, por exemplo, devolveria um coração a cada 20 s.
+* Coroa, recorde e melhor porcentagem ficam em chaves próprias (`_dificil`). As estrelas e o recorde normais não mudam.
+
+Conferido com jogadores simulados: quem é preciso vence sempre, então nenhum sorteio testado é impossível. Com reação e pulo irregulares, vence 9 de 12 com 0,3 s de reação, 2 de 12 com 0,4 s e nenhuma com 0,5 s. São bots: o ajuste fino (`dificil.vel`, `DIF_PASSO`, `DIF_CACADAS`) depende de ver o Pepe jogar.
+
+Para levar a outra fase: `dificil` e `progresso()` no mundo dela (contrato em `js/mundos.js`), `mundoVel()` no lugar de `trechos[i].vel` e checkpoint só fora do Difícil.
+
 ## 🚙 Parque Perdido (3D)
 
 Fuga de jipe, com o Dino ao volante e o T-Rex num retrovisor de verdade.
