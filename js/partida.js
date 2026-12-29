@@ -99,7 +99,9 @@ function resetGame() {
 
 document.getElementById("restartBtn").onclick = resetGame;
 
+let recarregar = false;          // versão nova esperando a partida acabar (boot.js)
 function goMenu() {
+    salvarParcial();
     gameStarted = false; gameOver = false; gamePaused = false; endCutscene();
     gameMode = 'run'; sessionMode = 'run';
     selvaMostrar(false);
@@ -120,6 +122,7 @@ function goMenu() {
     renderPerfis();
     renderMundos();
     renderDesafio();
+    if (recarregar) location.reload();
 }
 document.getElementById("backToMenu").onclick = goMenu;
 
@@ -141,6 +144,7 @@ function setPaused(v) {
     pauseBtn.textContent = v ? "▶" : "⏸";
     pauseScreen.style.display = v ? "flex" : "none";
     if (v) {
+        salvarParcial();
         document.getElementById("pauseScore").textContent = Math.floor(score).toLocaleString('pt-BR');
         dino.ducking = false; sel.segura = false; selvaSilencio(); jumpHeld = false; ship.thrust = false; fire.aiming = false;
         bgMusic.pause();
@@ -153,8 +157,9 @@ document.getElementById("pauseMenuBtn").onclick = goMenu;
 
 // pausa sozinho se o celular tocar / trocar de app
 document.addEventListener('visibilitychange', () => {
-    if (document.hidden && !gamePaused) setPaused(true);
+    if (document.hidden) { salvarParcial(); if (!gamePaused) setPaused(true); }
 });
+window.addEventListener('pagehide', salvarParcial);
 
 const howToBtn = document.getElementById("howToBtn");
 howToBtn.onclick = () => {

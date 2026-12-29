@@ -126,7 +126,8 @@ function mapaMontar() {
     }
     const dn = document.createElement('div'); dn.id = 'mapaDino'; dn.textContent = '🦖'; ilha.appendChild(dn);
     mp.fumo = [0, 1, 2].map(i => { const s = document.createElement('div'); s.className = 'fumaca'; s.style.animationDelay = -i * 1.67 + 's'; ilha.appendChild(s); return s; });
-    document.getElementById('mapaJogar').onclick = mapaJogar;
+    document.getElementById('mapaJogar').onclick = () => mapaJogar();
+    document.getElementById('mfComeco').onclick = () => mapaJogar(true);
     document.getElementById('mfNormal').onclick = () => { mp.dificil = false; mapaEscolher(mp.sel); };
     document.getElementById('mfDificil').onclick = () => { if (!dificilAberto(MUNDOS[mp.sel])) return toast('🔒 Vença a fase no Normal para abrir o Difícil'); mp.dificil = true; mapaEscolher(mp.sel); };
     const cb = document.getElementById('classicosBtn'); cb.onclick = () => { const c = document.getElementById('classicos'); c.hidden = !c.hidden; cb.setAttribute('aria-expanded', String(!c.hidden)); if (!c.hidden) c.lastElementChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
@@ -155,12 +156,14 @@ function mapaEscolher(id) {
     document.getElementById('mfInfo').textContent = (dif ? m.dificil.chamada : m.chamada) + (rec ? ` · 🏆 ${rec.toLocaleString('pt-BR')}` : '');
     const modo = document.getElementById('mfModo'), bn = document.getElementById('mfNormal'), bd = document.getElementById('mfDificil'), abre = dificilAberto(m);
     modo.hidden = !m.dificil; bn.setAttribute('aria-pressed', String(!dif)); bd.setAttribute('aria-pressed', String(dif)); bd.setAttribute('aria-disabled', String(!abre)); bd.textContent = (abre ? '👑' : '🔒') + ' Difícil';
+    const ck = dif ? null : ckLer(id); document.getElementById('mapaJogar').textContent = ck ? 'Continuar' : 'Jogar'; document.getElementById('mapaJogar').classList.toggle('ck', !!ck); document.getElementById('mfComeco').hidden = !ck;
     const pct = dif ? dificilLer(m, 'pct') : 0, coroa = dif && dificilLer(m, 'coroa');
     document.getElementById('mfMetas').innerHTML = dif ? `<div class="${coroa ? 'ok' : ''}"><span class="${coroa ? '' : 'off'}">👑</span> ${m.dificil.meta}${pct && !coroa ? ` · melhor: ${pct}%` : ''}</div>` : m.estrelas.map((t, i) => `<div class="${e >> i & 1 ? 'ok' : ''}"><span class="${e >> i & 1 ? '' : 'off'}">⭐</span> ${t}</div>`).join('');
     document.getElementById('mapaFicha').style.setProperty('--c', MAPA_FASES[id].cor);
     mapaDinoVai();
 }
-function mapaJogar() { localStorage.setItem(K('ultima_fase'), mp.sel); startMundo(mp.sel, mp.dificil && dificilAberto(MUNDOS[mp.sel])); }
+// do começo ou, se houver um checkpoint guardado, dele
+function mapaJogar(comeco = false) { localStorage.setItem(K('ultima_fase'), mp.sel); startMundo(mp.sel, mp.dificil && dificilAberto(MUNDOS[mp.sel]), !comeco); }
 // chamado sempre que o menu aparece ou troca o jogador
 function mapaAtualizar() {
     if (!MAPA_FASES.vulcao.pino) mapaMontar();

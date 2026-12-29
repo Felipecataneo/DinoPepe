@@ -34,7 +34,7 @@ Ver no celular, na Selva: ele entende sozinho que o verde é para ficar e o verm
 
 ## 3. Não perder o progresso
 
-Estrelas, moedas e recordes ficam só no aparelho. Limpar os dados do navegador apaga tudo, e o iPhone pode apagar sozinho os dados de um site que fica dias sem uso.
+Estrelas, moedas e recordes ficam só no aparelho. As perdas dentro do mesmo aparelho (sair no meio, trocar de app, versão nova) foram corrigidas. O que falta é levar o progresso para outro lugar. Limpar os dados do navegador apaga tudo, e o iPhone pode apagar sozinho os dados de um site que fica dias sem uso.
 
 * **Código de progresso:** um texto curto para copiar no celular e colar no computador. Sem conta e sem servidor.
 * **Link de desafio:** "fiz 4.200 no Parque, me vença". Quem abre joga a mesma fase tentando bater a marca. É o jeito simples de tio e sobrinho competirem de longe.
@@ -43,7 +43,7 @@ Estrelas, moedas e recordes ficam só no aparelho. Limpar os dados do navegador 
 
 * **Álbum dos dinossauros:** cada fase esconde fósseis. Juntar um conjunto libera o bicho em 3D para girar, com nome, tamanho e época reais.
 * **Fase secreta:** ao juntar as 21 estrelas (ele já juntou), surge no mar do mapa um ponto novo, com o **Mosassauro** debaixo d'água. Um motivo para buscar as estrelas que faltam.
-* **Modo Difícil:** feito na Selva, falta o Pepe testar. Ele já tem as 21 estrelas, então isto passou à frente do resto. Se ele gostar, levar às outras seis fases; o Vulcão e o Vale são os que mais mudam, porque usam o motor 2D.
+* **Modo Difícil:** feito nas sete fases (tabela no `README.md`). Falta ver o Pepe jogar em cada uma: o ajuste foi feito só com jogadores simulados.
 
 ## 5. Arrumar a casa
 

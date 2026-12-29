@@ -132,7 +132,7 @@ async function ceuCena(passo) {
             for (const z of [-0.8, 0.8]) for (let i = -17; i < 17; i++) { cor2.push(tuboG(0.05, [i, f(i) + 0.95, z], [i + 1, f(i + 1) + 0.95, z], 5), tuboG(0.05, [i, f(i) - 0.05, z], [i + 1, f(i + 1) - 0.05, z], 5)); if (i % 2) cor2.push(tuboG(0.028, [i, f(i), z], [i + 0.4, f(i) + 0.95, z], 4)); }
             const a = new THREE.Mesh(fundir(tab), kit.cascaM), b = new THREE.Mesh(fundir(cor2), new THREE.MeshStandardMaterial({ color: '#c9a56a', roughness: 0.95 })); a.castShadow = b.castShadow = true; g.add(a, b); for (let i = 0; i < 6; i++) { const c = new THREE.Mesh(kit.samG, kit.samM); c.rotation.x = Math.PI; c.scale.setScalar(0.7); c.position.set((i - 2.5) * 4.6, f((i - 2.5) * 4.6), 0.4); g.add(c); } return g; }
     };
-    P.pecas = {}; for (const [k, n] of [['a', 7], ['r', 4], ['p', 3]]) P.pecas[k] = Array.from({ length: n }, (_, i) => { const m = P.faz[k](i); m.visible = false; G0.add(m); return m; });
+    P.pecas = {}; for (const [k, n] of [['a', 10], ['r', 6], ['p', 3]]) P.pecas[k] = Array.from({ length: n }, (_, i) => { const m = P.faz[k](i); m.visible = false; G0.add(m); return m; });
     // o rochedo do looping: a metade de cima quebra e cai
     { const g = new THREE.Group(); P.pe = pedra(coluna(7, 25, 2.5, -4, 5.2)); P.alto = new THREE.Group(); const m = pedra(coluna(7, 25, 2.5, 5.0, 25).translate(0, -5, 0)); P.alto.add(m); P.alto.position.y = 5; g.add(P.pe, P.alto); g.visible = false; G0.add(g); P.rochedo = g; }
     P.ent = inst(pedraG, pedM, 60, R); P.entL = [];

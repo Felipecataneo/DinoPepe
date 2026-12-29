@@ -35,24 +35,53 @@ const CEU_ROTA = [
    sequência rápida. O looping vem depois de cada lista. */
 const CEU_LUTA = [['s', 's'], ['s', 'd', 's'], ['d', 's', 'd']];
 
+/* Modo Difícil: céu sorteado. "g" = paredão de agulhas com uma passagem só, na posição dita.
+   Mergulhos, carona e chefão dão menos tempo (quadros; trava = metros). */
+const CEU_DIF = { passo: [45, 47, 49], vao: 1.65, trava: 44, gruda: 170, bote: 47, verde: 70, luta: [['s', 'd', 's'], ['d', 's', 'd'], ['d', 'd', 's', 'd']] };
+function ceuRotaDif() {
+    let u = 0, antes = '';
+    const filas = (n, tipos) => Array.from({ length: n }, () => {
+        let t; do t = sorteia(tipos); while (t === antes && t !== 'g');
+        let f, v; const y = () => sorteia([4.5, 7, 9.5]);
+        if (t === 'g') {
+            // quem acabou de desviar pode estar de qualquer lado: a passagem seguinte fica por perto
+            const [min, max] = { m: [0, 1.6], q: [0, 1.4], b: [0.8, 3], r: [1.5, 4] }[antes] || [2.2, 5.2];
+            do v = u + sorteia([-1, 1]) * (min + Math.random() * (max - min)); while (Math.abs(v) > 5);
+            u = v; f = 'g' + u.toFixed(1) + ' o' + u.toFixed(1);
+        }
+        if (t === 'r') { u = sorteia([-2.4, -1.2, 1.2, 2.4]); f = `r${u},6.5`; }
+        if (t === 'p') f = 'p' + sorteia([5, 7, 9]);
+        if (t === 'q') f = `p${sorteia([5, 7, 9])} a${u.toFixed(1)}`;              // ponte e uma agulha bem no caminho
+        if (t === 'b') f = `b-4,${y()} b0,${y()} b4,${y()}`;
+        if (t === 'm') f = 'm';
+        antes = t; return f;
+    });
+    const A = ['g', 'g', 'g', 'r', 'p', 'b'], B = ['g', 'g', 'g', 'q', 'b', 'm', 'm', 'r'];
+    return [['o0,6>0,8', ...filas(13, A)], [...filas(4, B), '!sombra', ...filas(3, B), '!gruda', ...filas(5, B), '!gruda', ...filas(4, B)], [...filas(3, B), '!Q0', ...filas(4, B), '!Q1', ...filas(4, B), '!Q2']];
+}
+function ceuAgulhas(d, u) {
+    for (const lado of [-1, 1]) for (let l = u + lado * (2.9 + CEU_DIF.vao); Math.abs(l) - 2.9 < 5.6 || l * lado < 0; l += lado * 5.6) sel.obs.push({ t: 'a', d, l, y: 0 });
+}
 function ceuMontar() {
     sel.obs = []; sel.ambar = []; sel.eventos = []; mu.moedas = [];
     const par = (t, y0 = 7) => { const [a, b] = t.split(',').map(Number); return [a || 0, b === undefined || isNaN(b) ? y0 : b]; };
     const gota = (d, l, h) => { const m = { d, l, h, i: mu.moedas.length }; mu.moedas.push(m); sel.ambar.push(m); };
     let d = CE_SOLTA + 62;
-    CEU_ROTA.forEach((filas, s) => {
+    const dif = mu.dificil;
+    (dif ? ceuRotaDif() : CEU_ROTA).forEach((filas, s) => {
         if (s) { d += 70; mu.inicio[s] = d; d += 84; } else mu.inicio[0] = 0;
-        const passo = [40, 40, 43][s];
+        const passo = (dif ? CEU_DIF.passo : [40, 40, 43])[s];
         filas.forEach(f => {
-            if (f[0] === '!') { sel.eventos.push({ d: d - passo + 8, n: f.slice(1) }); d += { gira: 0, gruda: 92, sombra: 70 }[f.slice(1)] ?? 64; return; }
+            if (f[0] === '!') { sel.eventos.push({ d: d - passo + 8, n: f.slice(1) }); d += { gira: 0, gruda: dif ? 126 : 92, sombra: 70 }[f.slice(1)] ?? 64; return; }
             f.split(' ').forEach(q => {
                 const t = q[0], r = q.slice(1);
+                if (t === 'g') ceuAgulhas(d, Number(r));
                 if (t === 'a') sel.obs.push({ t, d, l: par(r)[0], y: 0 });
                 if (t === 'r') { const [l, y] = par(r, 6.5); sel.obs.push({ t, d, l, y }); }
                 if (t === 'p') sel.obs.push({ t, d, l: 0, y: Number(r) });
                 if (t === 'b') { const [l, y] = par(r); sel.obs.push({ t, d, l, y, l0: l, y0: y }); }
                 if (t === 'm') sel.obs.push({ t, d, l: 0, y: 7, l0: hash(d) > 0.5 ? 7 : -7, y0: 21 });
-                if (t === 'o') { const [a, b] = r.split('>'), [l0, h0] = par(a), [l1, h1] = b ? par(b) : [l0, h0]; for (let i = 0; i < 5; i++) gota(d - 9 + i * 4.5, l0 + (l1 - l0) * i / 4, h0 + (h1 - h0) * i / 4); }
+                if (t === 'o' && !(dif && s)) { const [a, b] = r.split('>'), [l0, h0] = par(a), [l1, h1] = b ? par(b) : [l0, h0]; for (let i = 0; i < 5; i++) gota(d - 9 + i * 4.5, l0 + (l1 - l0) * i / 4, h0 + (h1 - h0) * i / 4); }
             });
             d += passo;
         });
@@ -70,7 +99,7 @@ function ceuReiniciar() {
     sel.obs = sel.obs.filter(o => o.d > mu.dist + 40); sel.eventos = sel.eventos.filter(e => e.d >= mu.dist);
     Object.assign(ar, { y: intro ? CE_PISTA + 1.27 : 7, vx: 0, vy: 0, alvo: null, dedo: null, teclas: {}, giro: 0, giroT: 0, giroL: 1, pausa: 0, intro: intro ? 0 : -1, rpm: intro ? 0 : 1, loop: 0, solto: [], gruda: null, queda: 0, final: 0, raso: 0, sombra: 0, marcas: [], esticou: 0, raspa: 0, vaiGirar: 0, limpa: true, volta: 0 });
     ar.q = { est: 'fora', t: 0, x: 0, y: 9, z: -60, vz: 0, yaw: 0, arf: 0, rol: 0, boca: 0, arma: 0, olhaX: 0, golpes: mu.ck === 2 ? 0 : 0, fila: [], rodada: 0, mira: null, bate: 1, dobra: 0 };
-    baseGameSpeed = mundo.trechos[mu.trecho].vel; gameSpeed = intro ? 0 : baseGameSpeed;
+    baseGameSpeed = mundoVel(); gameSpeed = intro ? 0 : baseGameSpeed;
     comecar3D();
     setMusicMood(mu.trecho === 1 ? 'tensao' : 'vale');
     document.getElementById('duckBtn').style.display = 'none';
@@ -87,11 +116,13 @@ const ceuEscala = () => 2 * CE_X / Math.min(window.innerWidth * 0.62, 320);     
 // o avião vai para onde o dedo leva, medido a partir de onde ele estava ao tocar
 function ceuDedo(dx, dy) {
     if (dx === null) { ar.dedo = null; return false; }
-    if (!ar.dedo || (dx === 0 && dy === 0)) ar.dedo = { x: ar.alvo ? ar.alvo[0] : sel.x, y: ar.alvo ? ar.alvo[1] : ar.y, lado: sel.camAlvo ? -1 : 1, ox: dx, oy: dy };          // ox, oy: o dedo que ficou na tela durante o looping já andou
+    if (!ar.dedo) ar.dedo = { x: ar.alvo ? ar.alvo[0] : sel.x, y: ar.alvo ? ar.alvo[1] : ar.y, lado: sel.camAlvo ? -1 : 1, ox: dx, oy: dy };          // ox, oy: o dedo que ficou na tela durante o looping já andou
     const D = ar.dedo, s = ceuEscala();
     // a câmera virou no meio do arrasto: recomeça daqui, com os lados trocados
     if (D.lado !== (sel.camAlvo ? -1 : 1)) { D.lado *= -1; D.x = sel.x + D.lado * (dx - D.ox) * s; }
-    if (Math.hypot(dx, dy) > 8) ar.alvo = [clamp(D.x - D.lado * (dx - D.ox) * s, -CE_X, CE_X), clamp(D.y - (dy - D.oy) * s, CE_BAIXO, CE_ALTO)];
+    // a folga de 8 px é só para o toque não virar arrasto: depois de sair dela, voltar ao começo também vale
+    if (Math.hypot(dx, dy) > 8) D.vira = true;
+    if (D.vira) ar.alvo = [clamp(D.x - D.lado * (dx - D.ox) * s, -CE_X, CE_X), clamp(D.y - (dy - D.oy) * s, CE_BAIXO, CE_ALTO)];
     return Math.hypot(dx, dy) > 14;
 }
 function ceuGirar() {
@@ -155,9 +186,7 @@ function ceuTick() {
     ceuVoar();
 
     if (mu.trecho < 2 && mu.dist >= mu.inicio[mu.trecho + 1]) {
-        mu.trecho++; mu.ck = mu.trecho; baseGameSpeed = mundo.trechos[mu.trecho].vel;
-        mu.vidas = Math.min(SELVA_VIDAS, mu.vidas + 1); setMusicMood(mu.trecho === 1 ? 'tensao' : 'vale');
-        showPhaseText('🚩 ' + mundo.trechos[mu.trecho].nome); toast('🚩 Checkpoint!  +1 ❤️');
+        trecho3D(); setMusicMood(mu.trecho === 1 ? 'tensao' : 'vale');
     }
     // na divisa dos trechos o avião atravessa uma nuvem: é lá dentro que o céu troca
     ar.nuvem = 0; for (const i of [1, 2]) ar.nuvem = Math.max(ar.nuvem, 1 - Math.pow(clamp(Math.abs(mu.dist - mu.inicio[i]) / 52, 0, 1), 3));
@@ -215,7 +244,7 @@ function ceuObstaculos() {
 }
 // o pteranodonte fica alto, à frente; a mira persegue o avião, trava, e ele desce em linha reta até ela
 function ceuMergulho(o, z) {
-    const mira = 118, trava = 58;
+    const mira = 118, trava = mu.dificil ? CEU_DIF.trava : 58;
     if (z > mira) return;
     if (!o.mirou) { o.mirou = true; guincho(false); }
     if (z > trava) { o.ml = o.ml === undefined ? sel.x : o.ml + (sel.x - o.ml) * 0.1; o.my = o.my === undefined ? ar.y : o.my + (ar.y - o.my) * 0.1; }
@@ -250,7 +279,7 @@ function ceuGrudado() {
     if (g.est === 'preso') {
         if (g.t % 40 === 0) { shakeMag = Math.max(shakeMag, 3); guincho(false, 0.6); }
         if (ceuGirando() && ar.giroT > 12) { g.est = 'sai'; g.t = 0; score += 60; addCombo(); addCombo(); killSound(); ar.penas = { l: sel.x + g.lado * 2.2, y: ar.y, z: 0, n: 22 }; selvaAviso('😂 TCHAU!', 50); return; }
-        if (g.t > 260) { g.est = 'sai'; g.t = 0; ceuFerir(); }
+        if (g.t > (mu.dificil ? CEU_DIF.gruda : 260)) { g.est = 'sai'; g.t = 0; ceuFerir(); }
     } else if (g.t > 90) ar.gruda = null;
 }
 
@@ -259,7 +288,7 @@ function ceuEvento(n) {
     if (n === 'gira') selvaDica('gira', '👆 TOQUE: O AVIÃO GIRA E ESPANTA ELES', 130);
     if (n === 'gruda') { const l = hash(mu.dist) > 0.5 ? 1 : -1; ar.gruda = { est: 'vem', t: 0, lado: l }; guincho(false); }
     if (n === 'sombra') { ar.q.est = 'passa'; ar.q.t = 0; }
-    if (n[0] === 'Q') { const q = ar.q; q.rodada = Number(n[1]); q.fila = CEU_LUTA[q.rodada].flatMap(a => a === 'd' ? ['d', 'D'] : [a]); q.total = q.fila.length; q.est = 'chega'; q.t = 0; ar.alvo = null; }
+    if (n[0] === 'Q') { const q = ar.q; q.rodada = Number(n[1]); q.fila = (mu.dificil ? CEU_DIF.luta : CEU_LUTA)[q.rodada].flatMap(a => a === 'd' ? ['d', 'D'] : [a]); q.total = q.fila.length; q.est = 'chega'; q.t = 0; ar.alvo = null; }
 }
 
 /* ---------------- o Quetzalcoatlus ----------------
@@ -290,7 +319,7 @@ function ceuChefe() {
         X = sel.x * 0.6 + Math.sin(q.t * 0.05) * 1.6; Y = ar.y + 4.2 + Math.sin(q.t * 0.07) * 0.6; Z = -13;
         if (q.t > 26) { if (q.fila.length) { q.golpe = q.fila.shift(); qzMuda('mira'); guincho(true, 0.45); selvaDica('mira', '🎯 SAIA DA MIRA!', 90); } else { qzMuda('furia'); q.mira = null; guincho(true, 1); selvaAviso('👆 TOQUE NO VERDE!', 76); } }
     } else if (q.est === 'mira') {
-        const solta = q.golpe === 's' ? 36 : q.golpe === 'd' ? 28 : 16, T = solta + 52;          // do travar à mordida: 1 s. Sair do raio leva 0,4
+        const solta = q.golpe === 's' ? 36 : q.golpe === 'd' ? 28 : 16, T = solta + (mu.dificil ? CEU_DIF.bote : 52);          // do travar à mordida: 1 s. Sair do raio leva 0,4
         if (q.t === 1 || !q.mira) q.mira = [sel.x, ar.y]; if (q.t < solta) { q.mira[0] += (sel.x - q.mira[0]) * 0.16; q.mira[1] += (ar.y - q.mira[1]) * 0.16; }
         if (q.t === solta) { tone({ freq: 760, dur: 0.09, type: 'square', vol: 0.08 }); tone({ freq: 760, dur: 0.09, type: 'square', vol: 0.08, delay: 0.12 }); }
         q.preso = q.t >= solta; X = q.mira[0]; Y = q.mira[1] + 3.6; Z = -11.5; s = 0.1; arma = clamp(q.t / solta, 0, 1); boca = arma; bate = 0.9;
@@ -303,7 +332,7 @@ function ceuChefe() {
     } else if (q.est === 'furia') {
         X = sel.x; Y = ar.y + (q.t < 34 ? 4 : 2.6); s = 0.12; Z = q.t < 34 ? -13 : -10; sz = 0.07; boca = clamp(q.t / 30, 0, 1); arma = clamp(q.t / 40, 0, 1) * 0.8; bate = 1; dobra = q.t > 40 ? 0.25 : 0;
         if (q.t === 34) { tone({ freq: 1180, dur: 0.12, type: 'triangle', vol: 0.12 }); tone({ freq: 1560, dur: 0.16, type: 'triangle', vol: 0.12, delay: 0.1 }); }
-        if (q.t > 74) { ceuFerir(); if (gameOver) return; selvaAviso('👆 ESPERE O VERDE E TOQUE!', 80); q.fila = ['s']; qzMuda('segue'); q.z = -12; }
+        if (q.t > (mu.dificil ? CEU_DIF.verde : 74)) { ceuFerir(); if (gameOver) return; selvaAviso('👆 ESPERE O VERDE E TOQUE!', 80); q.fila = ['s']; qzMuda('segue'); q.z = -12; }
     } else if (q.est === 'passou') {
         // passou direto por baixo do looping e agora procura o avião olhando para trás
         const T = q.t; q.z += T < 30 ? 0.46 : T < CE_LOOP ? 0.27 : 0.16; q.y += (6.4 - q.y) * 0.04; q.x += (q.rx - q.x) * 0.045; yaw = 0; q.rol += (Math.sin(T * 0.08) * 0.12 - q.rol) * 0.1; boca = T < 24 ? 1 : 0.35; q.olhaX += ((T > 60 ? (T % 70 < 35 ? 2.1 : -2.1) : 0) - q.olhaX) * 0.08; bate = 0.8;
@@ -377,9 +406,11 @@ MUNDOS.ceu = {
     trechos: [{ nome: 'A Decolagem', vel: 0.56 }, { nome: 'O Ninhal', vel: 0.6 }, { nome: 'O Rei dos Céus', vel: 0.63 }],
     estrelas: ['Vencer o Quetzalcoatlus', 'Não usar checkpoint', 'Pegar 80% do âmbar'],
     recordeKey: 'recorde_ceu', estrelasKey: 'ceu_estrelas',
+    dificil: { vel: 1.2, meta: 'Vencer o Quetzalcoatlus com 1 coração', chamada: '1 coração, sem checkpoint, sem poderes. Agulhas com uma passagem só e um chefão mais rápido' },
+    progresso: () => clamp(Math.floor((mu.dist - ar.esticou) / (ar.total - ar.esticou) * 100), 0, 99),
     caiu() { sel.aviso = 0; deathTimer = 130; selvaAviso('🪂 PULOU A TEMPO!', 70); },
     barra() {
-        const v = Math.max(0, mu.vidas), q = ar.q, p = clamp(Math.floor((mu.dist - ar.esticou) / (ar.total - ar.esticou) * 100), 0, 100);
-        return `<span class="active-powerup">${'❤️'.repeat(v)}${'🖤'.repeat(SELVA_VIDAS - v)}</span><span class="active-powerup">${mu.trecho === 2 && (q.golpes || ceuLutando()) ? '💥 ' + '●'.repeat(q.golpes) + '○'.repeat(QZ_GOLPES - q.golpes) : '🛩️ ' + p + '%'}</span>`;
+        const q = ar.q, p = clamp(Math.floor((mu.dist - ar.esticou) / (ar.total - ar.esticou) * 100), 0, 100);
+        return `${coracoes()}<span class="active-powerup">${mu.trecho === 2 && (q.golpes || ceuLutando()) ? '💥 ' + '●'.repeat(q.golpes) + '○'.repeat(QZ_GOLPES - q.golpes) : '🛩️ ' + p + '%'}</span>`;
     }
 };

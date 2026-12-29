@@ -31,16 +31,23 @@ const MUNDO_INV = 95;
 const mu = {
     dist: 0, trecho: 0, segs: [], ents: [], moedas: [], inicio: [0, 0, 0], fimArena: 0,
     inv: 0, ck: 0, usouCk: false, pegas: new Set(), sob: null,
-    fim: false, venceu: false, novas: 0, dificil: false,
+    fim: false, venceu: false, novas: 0, dificil: false, retoma: null, ckVisto: 0,
     // próprios de cada mundo
     vidas: 0, mares: [], chefe: null, tiros: [], relampago: 0, trex: null
 };
 const vx = wx => wx - mu.dist + dino.x;        // mundo -> tela
 const bate = (b, x, y, w, h) => b.x < x + w && b.x + b.w > x && b.y < y + h && b.y + b.h > y;
 
+/* ---------------- sorteios do Modo Difícil ---------------- */
+const sorteia = lista => lista[Math.floor(Math.random() * lista.length)];
+const sorteiaEntre = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const embaralhar = lista => { for (let i = lista.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [lista[i], lista[j]] = [lista[j], lista[i]]; } return lista; };
+// monta n peças ao acaso, nunca a mesma duas vezes seguidas
+function sorteiaPecas(lista, n) { let antes = null; for (let i = 0; i < n; i++) { let p; do p = sorteia(lista); while (p === antes); (antes = p)(); } }
+
 /* ---------------- construtor do percurso ---------------- */
 function construtor() {
-    const k = { c: -400, S: mundo.trechos[0].vel };
+    const k = { c: -400, S: mundoVel(0) };
     k.seg = (q, h = 0, tipo = 'chao', o) => { mu.segs.push({ a: k.c, b: k.c + q * k.S, h, tipo, y: 0, vy: 0, pisado: -1, ...o }); k.c += q * k.S; };
     // chão seguido de chão vira um trecho só (senão a emenda aparece como fresta)
     k.chao = q => { const u = ultimoChao(); if (u && u.b === k.c) { k.c += q * k.S; u.b = k.c; } else k.seg(q); };
@@ -49,7 +56,7 @@ function construtor() {
     k.moeda = (q, h) => mu.moedas.push({ x: k.c + q * k.S, h, i: mu.moedas.length });
     k.linha = (q, h, n = 4) => { for (let i = 0; i < n; i++) k.moeda(q + i * 6, h); };
     k.arco = (q, larg, alt) => { for (let i = 0; i < 5; i++) k.moeda(q + larg * i / 4, 45 + Math.sin(i / 4 * Math.PI) * alt); };
-    k.trecho = i => { mu.inicio[i] = k.c; k.S = mundo.trechos[i].vel; };
+    k.trecho = i => { mu.inicio[i] = k.c; k.S = mundoVel(i); };
     return k;
 }
 
@@ -72,14 +79,31 @@ function mundoPiso(pesAntes) {
 }
 
 /* ---------------- começo / checkpoint ---------------- */
-function startMundo(id, dificil = false) {
+/* O checkpoint também fica guardado: o celular descarta a página de quem troca de app.
+   Continuar conta como usar checkpoint, então não dá a 2ª estrela. O Difícil não tem. */
+function ckGuardar() {
+    if ((gameMode !== 'mundo' && gameMode !== 'real') || mu.dificil || mu.venceu || !(mu.ck > 0)) return;
+    localStorage.setItem(K('ck_' + mundo.id), JSON.stringify({ ck: mu.ck, pegas: [...mu.pegas] }));
+}
+function ckLer(id) {
+    try { const r = JSON.parse(localStorage.getItem(K('ck_' + id))); return r && (r.ck === 1 || r.ck === 2) && Array.isArray(r.pegas) ? r : null; } catch (e) { return null; }
+}
+function ckAbrir() {
+    const r = mu.retoma; mu.retoma = null;
+    mu.ck = r ? r.ck : 0; mu.venceu = false;
+    if (r) mu.pegas = new Set(r.pegas);
+}
+function startMundo(id, dificil = false, continuar = false) {
+    // pede ao navegador para não apagar os dados do jogo quando faltar espaço
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     mu.dificil = !!(dificil && MUNDOS[id].dificil);
+    mu.retoma = continuar && !mu.dificil ? ckLer(id) : null;
     MUNDOS[id].recorde = undefined;                                // cada dificuldade tem o seu
     if (MUNDOS[id].iniciar) { MUNDOS[id].iniciar(); return; }     // a Selva tem motor próprio, em 3D
     unlockAudio();
     mundo = MUNDOS[id];
     gameMode = 'mundo'; sessionMode = 'mundo';
-    mu.ck = 0; mu.venceu = false;
+    ckAbrir();
     mundoReiniciar();
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         DeviceOrientationEvent.requestPermission().catch(console.error);
@@ -109,7 +133,7 @@ function mundoReiniciar() {
     mu.trecho = mu.ck;
     mu.dist = mu.inicio[mu.ck];
     mu.inv = 0; mu.fim = false; mu.novas = 0;
-    gameSpeed = baseGameSpeed = mundo.trechos[mu.trecho].vel;
+    gameSpeed = baseGameSpeed = mundoVel();
     mundo.comecar();
 
     dino.x = dinoCasa(); dino.y = groundY - dino.h; dino.chao = groundY;
@@ -121,7 +145,7 @@ function mundoReiniciar() {
     document.getElementById('duckBtn').style.display = 'flex';
     roarBtn.style.display = 'none';
     if (soundEnabled) bgMusic.play().catch(() => {});
-    showPhaseText((mu.trecho === 0 ? mundo.icone : '🚩') + ' ' + mundo.trechos[mu.trecho].nome);
+    showPhaseText((mu.dificil ? '👑' : mu.trecho === 0 ? mundo.icone : '🚩') + ' ' + mundo.trechos[mu.trecho].nome);
 }
 
 /* ---------------- dano ---------------- */
@@ -163,9 +187,9 @@ function mundoTick() {
 
     // novo trecho = checkpoint
     if (mu.trecho < 2 && mu.dist >= mu.inicio[mu.trecho + 1]) {
-        mu.trecho++; mu.ck = mu.trecho;
-        baseGameSpeed = mundo.trechos[mu.trecho].vel; gameSpeed = baseGameSpeed;
-        showPhaseText('🚩 ' + mundo.trechos[mu.trecho].nome);
+        mu.trecho++; if (!mu.dificil) mu.ck = mu.trecho;
+        baseGameSpeed = gameSpeed = mundoVel();
+        showPhaseText((mu.dificil ? '👑 ' : '🚩 ') + mundo.trechos[mu.trecho].nome);
         mundo.checkpoint();
     }
 
@@ -270,7 +294,7 @@ function mundoVencer(bonus) {
     const ganhou = 1 | (mu.usouCk ? 0 : 2) | (mu.pegas.size >= mu.moedas.length * 0.8 ? 4 : 0);
     mu.novas = ganhou;
     if (mu.dificil) localStorage.setItem(K(mundo.estrelasKey + '_dificil_coroa'), 1);
-    else localStorage.setItem(K(mundo.estrelasKey), mundoEstrelas(mundo) | ganhou);
+    else { localStorage.setItem(K(mundo.estrelasKey), mundoEstrelas(mundo) | ganhou); localStorage.removeItem(K('ck_' + mundo.id)); }
     unlockAchievement(mundo.id);
     conferirSecreta();
     phaseSound();

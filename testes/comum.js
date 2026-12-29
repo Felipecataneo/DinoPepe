@@ -5,10 +5,11 @@ const { chromium } = require('playwright');
 const RAIZ = process.env.RAIZ || path.join(__dirname, '..');
 const TIPOS = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'application/json', png: 'image/png', wasm: 'application/wasm' };
 
-exports.servir = async () => {
+// troca(caminho, dados) deixa o teste mudar um arquivo no meio, como faz uma publicação
+exports.servir = async (troca = (a, d) => d) => {
     const srv = http.createServer((q, r) => {
         let a = path.join(RAIZ, decodeURIComponent(q.url.split('?')[0])); if (a.endsWith(path.sep)) a += 'index.html';
-        fs.readFile(a, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TIPOS[a.split('.').pop()] || 'application/octet-stream' }); r.end(d); });
+        fs.readFile(a, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TIPOS[a.split('.').pop()] || 'application/octet-stream' }); r.end(troca(path.relative(RAIZ, a), d)); });
     });
     await new Promise(r => srv.listen(0, '127.0.0.1', r));
     srv.url = `http://127.0.0.1:${srv.address().port}/`; return srv;

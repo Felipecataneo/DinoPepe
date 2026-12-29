@@ -182,15 +182,24 @@ Conferido com jogadores simulados: com reação de até 0,6 s vence sempre sem m
 
 ### 👑 Modo Difícil
 
-Abre para quem já venceu a fase no Normal. O botão fica na ficha da fase, no mapa.
+Existe nas sete fases e abre em cada uma depois de vencê-la no Normal. O botão fica na ficha da fase, no mapa. O jogo continua abrindo no Normal.
 
-* **1 coração, sem checkpoint** e 35% mais rápido.
-* **A rota é sorteada a cada partida**, e o T-Rex mira onde o Dino está. Decorar não adianta.
-* O Espinossauro mira mais tarde e varre mais vezes, e a árvore não vem mais na trilha do Dino depois de dois erros.
+* **1 coração, sem checkpoint** e mais rápido. No Vale, que não tem corações, o T-Rex já começa colado: o primeiro tropeço é o último.
+* **O percurso é sorteado a cada partida.** Decorar não adianta.
 * **Poder de skin não vale**: a Casca, por exemplo, devolveria um coração a cada 20 s.
 * Coroa, recorde e melhor porcentagem ficam em chaves próprias (`_dificil`). As estrelas e o recorde normais não mudam.
 
-Conferido com jogadores simulados: quem é preciso vence sempre, então nenhum sorteio testado é impossível. Com reação e pulo irregulares, vence 9 de 12 com 0,3 s de reação, 2 de 12 com 0,4 s e nenhuma com 0,5 s. São bots: o ajuste fino (`dificil.vel`, `DIF_PASSO`, `DIF_CACADAS`) depende de ver o Pepe jogar.
+| Fase | Velocidade | O que muda além disso | Onde ajustar |
+|---|---|---|---|
+| Selva | 1,35× | o T-Rex mira onde o Dino está; o Espinossauro mira mais tarde e varre mais vezes | `DIF_PASSO`, `DIF_CACADAS` |
+| Parque | 1,35× | o Rex escolhe a pista e às vezes varre as três: só pulando | `PARQUE_DIF` |
+| Neve | 1,3× | paredes de pedras e pinheiros com uma passagem só | `NEVE_DIF` |
+| Centro | 1,35× | os raptores miram e saltam de mais longe; as salas perdoam menos barulho | `CENTRO_DIF` |
+| Céu | 1,2× | agulhas de pedra com passagem estreita; o Quetzalcoatlus ataca mais rápido depois de travar a mira | `CEU_DIF` |
+| Vulcão | 1,2× | peças mais juntas; o Magmassauro avisa menos e embaralha os ataques | `VULC_DIF` |
+| Vale | 1,2× | peças mais juntas; o T-Rex avisa menos e embaralha os ataques | `VALE_DIF` |
+
+Conferido com jogadores simulados: quem é preciso vence sempre, então nenhum sorteio testado é impossível. Com reação irregular e uma vida só, nas fases 3D eles vencem de 9 a 12 em 12 com 0,3 s de reação, 1 a 3 com 0,4 s e nenhuma com 0,5 s. No Vulcão e no Vale o que varia é o erro no momento do pulo: 11 a 12 em 12 com até 12 quadros, 8 com 16 e 2 a 4 com 22. São bots: provam que dá para vencer, não que é divertido.
 
 Para levar a outra fase: `dificil` e `progresso()` no mundo dela (contrato em `js/mundos.js`), `mundoVel()` no lugar de `trechos[i].vel` e checkpoint só fora do Difícil.
 
@@ -302,12 +311,21 @@ Sem build: o `index.html` carrega `css/style.css` e os scripts de `js/` em ordem
 comuns que dividem o escopo global, então a **ordem importa**. Script novo precisa entrar no
 `index.html` **e** na lista `CODE` do `sw.js`, senão falta quando o jogo está offline.
 
+## 💾 O que fica salvo
+
+Tudo fica no `localStorage` do aparelho, separado por perfil. Nada passa de um aparelho, navegador ou endereço para outro.
+
+* **Ao vencer:** estrelas, recorde, moedas, XP e skins.
+* **Ao pausar, sair ou trocar de app:** as moedas já ganhas na partida (`salvarParcial`).
+* **Em cada checkpoint:** o trecho e as moedas da fase (`ck_<fase>`). O mapa passa a mostrar **Continuar** e **↺ Do começo**. Continuar conta como usar checkpoint, e o Difícil não tem.
+* **Versão nova** só recarrega a página quando o jogador volta ao menu.
+
 ## 🧪 Testes
 
 Jogadores simulados jogam cada fase inteira, com vários tempos de reação, e acusam erro se morrerem mais do que o limite. Precisa de Node e do Playwright com o Chromium (`npm i --no-save playwright && npx playwright install chromium`).
 
 ```
-node testes/rodar.js               # todas as fases, ~2 min
+node testes/rodar.js               # todas as fases, ~10 min
 node testes/rodar.js selva neve    # só algumas
 ```
 
@@ -318,7 +336,10 @@ node testes/rodar.js selva neve    # só algumas
 | `neve` | toques e arrastos que passam por `controles.js` |
 | `ceu` | arrasta o avião, gira e faz os loopings por toques em `controles.js`, com um dedo e com dois. Um caso confere que os 80% de âmbar são possíveis |
 | `vulcao`, `vale` | experimenta cada pulo adiantando o jogo alguns quadros. Prova que a fase é **possível**, não que está fácil: ele compensa um pulo pior melhor do que gente |
+| `salvar` | derruba a página como um celular faria e confere moedas, checkpoints, estrelas e a chegada de uma versão nova |
 | `camera` | o detector de verdade, com a câmera de mentira do navegador |
+
+Cada fase roda também no Difícil: com um jogador preciso, que tem de vencer sempre sem morrer, e com um "humano" de uma tentativa só, que serve para medir a dificuldade e não reprova.
 
 O relógio e o sorteio são fixos, então o resultado não muda sozinho. `RAIZ=/outra/pasta` testa outra cópia do jogo, para comparar antes e depois. Nada disso vai para o site (`.vercelignore`). Corrida, Nave e Modo Fogo ainda não têm teste.
 

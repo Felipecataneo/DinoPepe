@@ -129,7 +129,7 @@ async function parqueCena(passo) {
         g() { const g = new THREE.Group(), m = new THREE.Mesh(troncao, cascaM); m.castShadow = m.receiveShadow = true; m.scale.set(21, 1.3, 1.3); m.position.y = 2.75; m.rotation.z = 0.05; g.add(m); for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(copaG, copaM); s.scale.setScalar(0.34); s.position.set((i - 2.5) * 2.7, 3.4 + (i % 2) * 0.4, 0.3); g.add(s); } return g; }
     };
     P.pecas = { p: [], t: [], g: [] };
-    for (const k in P.faz) for (let i = 0; i < (k === 'p' ? 9 : 3); i++) { const m = P.faz[k](i); m.visible = false; G0.add(m); P.pecas[k].push(m); }
+    for (const k in P.faz) for (let i = 0; i < (k === 'p' ? 12 : 5); i++) { const m = P.faz[k](i); m.visible = false; G0.add(m); P.pecas[k].push(m); }
     P.perigo = [-1, 0, 1].map(l => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff1e0a', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.position.set(l * PARQUE_FAIXA, 0.08, 3); G0.add(m); return m; });
 
     /* --- abismo: beiradas, paredões de pedra e tábuas quebradas --- */
@@ -206,8 +206,8 @@ function parqueRender() {
     // obstáculos: a peça é escolhida pela posição, para não trocar de forma no caminho
     for (const k in P.pecas) P.pecas[k].forEach(m => { m.visible = false; });
     const uso = { t: 0, g: 0 }, usoP = [0, 0, 0];
-    sel.obs.forEach(o => { const z = o.d - mu.dist; if (z > 95 || z < -40) return; let m;
-        if (o.t === 'p') { const k = Math.floor(hash(o.d * 0.37 + o.l) * 2.99); for (let q = 0; q < 3 && !m; q++) { const v = (k + q) % 3; if (usoP[v] < 3) m = P.pecas.p[v + 3 * usoP[v]++]; } } else m = P.pecas[o.t][uso[o.t]++];
+    sel.obs.forEach(o => { const z = o.d - mu.dist; if (z > 95 || z < (sel.cam > 0.01 ? -40 : -14)) return; let m;
+        if (o.t === 'p') { const k = Math.floor(hash(o.d * 0.37 + o.l) * 2.99); for (let q = 0; q < 3 && !m; q++) { const v = (k + q) % 3; if (usoP[v] < 4) m = P.pecas.p[v + 3 * usoP[v]++]; } } else m = P.pecas[o.t][uso[o.t]++];
         if (!m) return; m.visible = true; m.position.set(o.l * PARQUE_FAIXA, 0, z); if (o.t === 't') m.m.scale.set(o.n * PARQUE_FAIXA + (o.n === 3 ? 1.6 : -0.2), 1.05, 1.05); });
     const M4 = T3.m4 || (T3.m4 = new THREE.Matrix4()); let q = 0;
     for (const m of sel.ambar) { const z = m.d - mu.dist; if (z < -1.4 || z > 80 || mu.pegas.has(m.i) || q >= 44) continue; const a = animFrame * 0.05 + m.i; M4.makeRotationY(a).scale(cor3V.set(1.35, 1.35, 1.35)); M4.setPosition(m.l * PARQUE_FAIXA, m.h + 0.25 + Math.sin(a * 1.4) * 0.05, z); T3.gotas.setMatrixAt(q++, M4); }

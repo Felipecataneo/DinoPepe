@@ -23,7 +23,8 @@ if ('serviceWorker' in navigator) {
         navigator.serviceWorker.addEventListener('controllerchange', () => {
             if (!hadController || reloaded) return;
             reloaded = true;
-            location.reload();
+            // no meio de uma partida, espera ela voltar ao menu
+            if (gameStarted || sel.carregando) recarregar = true; else location.reload();
         });
 
         navigator.serviceWorker.register('sw.js')

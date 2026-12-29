@@ -191,7 +191,7 @@ async function centroMontar3D(passo) {
     P.faz = { p: i => movel[i % 3](), t() { const m = som(cano, M3.pedra); m.position.y = 0.33; const g = grupo(m); g.m = m; return g; },
         g() { const n = 13; return grupo(som(uvMetro(fundir([caixaG(n, 0.1, 0.1, 0, 1.72, 0.2), caixaG(n, 0.1, 0.1, 0, 1.72, -0.2), caixaG(n, 0.1, 0.1, 0, 2.25, 0), ...Array.from({ length: 18 }, (_, i) => tuboG(0.03, [-n / 2 + i * 0.73, 1.72, i % 2 ? 0.2 : -0.2], [-n / 2 + (i + 1) * 0.73, 2.25, 0], 5))]).rotateZ(0.03), 1), M3.aco), som(fundir([-3.9, -1.2, 1.7, 4.2].map((x, i) => tuboG(0.018, [x, 1.75, 0], [x + 0.2, 1.36 + i * 0.05, 0.1], 5)).concat([5.6, -5.6].map(x => caixaG(1, 1.7, 0.8, x, 0.85, 0)))), M3.ferro), (() => { const b = som(new THREE.PlaneGeometry(1.2, 0.42), M3.pano); b.position.set(-2.4, 1.56, 0.24); return b; })()); },
         k() { return grupo(som(fundir([cilG(0.24, 0.2, 0.16, 0.2, 0.08, 0.1), new THREE.CylinderGeometry(0.2, 0.17, 0.2, 14).rotateX(1.4).translate(-0.25, 0.17, -0.15), new THREE.CylinderGeometry(0.26, 0.26, 0.02, 16).rotateZ(0.5).translate(-0.05, 0.14, 0.42), caixaG(0.4, 0.03, 0.05, 0.56, 0.13, 0.1), cilG(0.14, 0.14, 0.02, 0.5, 0.01, -0.35)]), M3.aco), som(fundir([cilG(0.17, 0.12, 0.03, -0.55, 0.02, 0.25), cilG(0.17, 0.12, 0.03, 0.45, 0.02, 0.5)]), M3.papel)); } };
-    P.pecas = {}; for (const [k, n] of [['p', 9], ['t', 3], ['g', 2], ['k', 3]]) P.pecas[k] = Array.from({ length: n }, (_, i) => { const m = P.faz[k](i); G0.add(m); return m; });
+    P.pecas = {}; for (const [k, n] of [['p', 12], ['t', 5], ['g', 4], ['k', 3]]) P.pecas[k] = Array.from({ length: n }, (_, i) => { const m = P.faz[k](i); G0.add(m); return m; });
     P.perigo = [-1, 0, 1].map(l => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 22).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff1e0a', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.position.set(l * CENTRO_FAIXA, 0.05, 6); G0.add(m); return m; });
     await passo(96);
 
@@ -262,7 +262,7 @@ function centroRender() {
     for (const q in P.pecas) P.pecas[q].forEach(m => { m.visible = false; });
     const uso = { t: 0, g: 0, k: 0 }, usoP = [0, 0, 0];
     for (const o of sel.obs) { const z = o.d - d; if (z > 80) break; if (z < -12) continue; let m;
-        if (o.t === 'p') { const q0 = Math.floor(hash(o.d * 0.37 + o.l) * 2.99); for (let q = 0; q < 3 && !m; q++) { const v = (q0 + q) % 3; if (usoP[v] < 3) m = P.pecas.p[v + 3 * usoP[v]++]; } } else m = P.pecas[o.t][uso[o.t]++];
+        if (o.t === 'p') { const q0 = Math.floor(hash(o.d * 0.37 + o.l) * 2.99); for (let q = 0; q < 3 && !m; q++) { const v = (q0 + q) % 3; if (usoP[v] < 4) m = P.pecas.p[v + 3 * usoP[v]++]; } } else m = P.pecas[o.t][uso[o.t]++];
         if (!m || (o.cai && !o.caiu)) continue; m.visible = true; const c = o.cai ? o.caiu : 99, y = c < 24 ? 9 - 0.0156 * c * c : c < 34 ? Math.sin((c - 24) / 10 * Math.PI) * 0.25 : 0; m.position.set(o.l * faixa3, y, z); m.rotation.set(0, o.t === 'p' ? (hash(o.d) - 0.5) * 0.9 : 0, c < 24 ? (24 - c) * 0.05 : 0);
         if (o.t === 't') { m.m.scale.set(o.n * faixa3 + (o.n === 3 ? 2.2 : -0.2), 1.05, 1.05); m.m.rotation.x = o.d; } }
     const M4 = T3.m4 || (T3.m4 = new THREE.Matrix4()); let q = 0;

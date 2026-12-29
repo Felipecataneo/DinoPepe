@@ -21,15 +21,25 @@ const PARQUE_ROTA = [
     ['!Q', 'opp', 'ttt', 'pop', 'ggg', '!E', 'ppo', 'pop', 'ttt', '!D', 'opp', 'tpo', 'ggg', 'pop', '!e', 'ppo', 'ttt', 'opp'],
     ['pop', 'ggg', '!d', 'opp', 'ttt', 'ppo', '!E', 'pop', 'ggg', 'tpt', '!e', 'opp', 'ttt', '!d', '!E', '!P']
 ];
+/* Modo Difícil: filas sorteadas (as da Selva) e ataques que miram onde o jipe está.
+   !A = ele escolhe a trilha   !V = varre as três: pule */
+const PARQUE_DIF = { passo: 23, folga: 80, lado: 56, mira: 38, varre: 22 };       // varre: quem pula logo que lê o aviso (até 0,45 s) escapa
+const parqueRotaDif = () => { difAntes = ''; const f = difFilas; return [f(8), ['!Q', ...f(4), '!A', ...f(4), '!V', ...f(4), '!A', ...f(3)], [...f(3), '!A', ...f(3), '!V', ...f(4), '!A', '!A', ...f(4), '!V', ...f(2), '!P']]; };
+// ele vem pelo lado do jipe e morde a trilha dele; de longe não alcança, então varre
+function parqueAlvo(r) {
+    if (r.varre || sel.faixa === -r.lado) return [-1, 0, 1];
+    return sel.faixa === 0 || Math.random() < 0.5 ? [r.lado, 0] : [r.lado];
+}
+const parqueVelPonte = () => Math.max(0.42, mundoVel(2));
 const PARQUE_FOLGA = { Q: 100, E: 80, D: 80, e: 80, d: 80, P: 70 };
 
 function parqueMontar() {
     sel.obs = []; sel.ambar = []; sel.eventos = []; mu.moedas = [];
     let d = 60;
     const gota = (d, l, h) => { const m = { d, l, h, i: mu.moedas.length }; mu.moedas.push(m); sel.ambar.push(m); };
-    PARQUE_ROTA.forEach((filas, s) => {
+    (mu.dificil ? parqueRotaDif() : PARQUE_ROTA).forEach((filas, s) => {
         mu.inicio[s] = s ? d - 18 : 0;
-        const passo = 23 + s * 2;
+        const passo = mu.dificil ? PARQUE_DIF.passo + s : 23 + s * 2;
         filas.forEach(f => {
             if (f[0] === '!') {
                 const k = f[1], lado = 'Ee'.includes(k) ? 1 : -1, dupla = 'ed'.includes(k);
@@ -39,7 +49,7 @@ function parqueMontar() {
                 sel.eventos.push(e);
                 // o âmbar mostra a trilha segura do ataque
                 if ('EDed'.includes(k)) for (let q = 0; q < 6; q++) gota(e.d + 40 + q * 3, dupla ? -lado : 0, 0.8);
-                d = e.d + PARQUE_FOLGA[k]; return;
+                d = e.d + (PARQUE_FOLGA[k] || PARQUE_DIF.folga); return;
             }
             if (f === 'ggg') { sel.obs.push({ t: 'g', d, l: 0, n: 3 }); for (let i = 0; i < 3; i++) gota(d - 2 + i * 2, 0, 0.35); }
             else for (let i = 0; i < 3; i++) {
@@ -60,7 +70,7 @@ function parqueReiniciar() {
     mu.dist = mu.inicio[mu.ck];
     sel.obs = sel.obs.filter(o => o.d > mu.dist + 12);
     sel.eventos = sel.eventos.filter(e => e.d >= mu.dist);
-    gameSpeed = baseGameSpeed = mundo.trechos[mu.trecho].vel;
+    gameSpeed = baseGameSpeed = mundoVel();
     sel.chuva = sel.noite = mu.trecho >= 1 ? 1 : 0;
     Object.assign(pq, { luz: 1, larga: 0, lado: 0, vel: gameSpeed, voo: 0, ponte: false, motor: 1 });
     if (mu.trecho === 2) { sel.rex.est = 'atras'; sel.rex.z = -26; }
@@ -81,11 +91,7 @@ function parqueTick() {
     if (pq.voo) parqueVoo();
 
     if (mu.trecho < 2 && mu.dist >= mu.inicio[mu.trecho + 1]) {
-        mu.trecho++; mu.ck = mu.trecho;
-        baseGameSpeed = pq.vel = mundo.trechos[mu.trecho].vel;
-        mu.vidas = Math.min(SELVA_VIDAS, mu.vidas + 1);
-        showPhaseText('🚩 ' + mundo.trechos[mu.trecho].nome);
-        toast('🚩 Checkpoint!  +1 ❤️');
+        trecho3D(); pq.vel = baseGameSpeed;
     }
     if (sel.eventos.length && mu.dist >= sel.eventos[0].d) parqueEvento(sel.eventos.shift());
     // escurece antes da cerca cair; a chuva só vem depois
@@ -124,10 +130,10 @@ function parqueTick() {
 function parqueEvento(e) {
     const r = sel.rex;
     if (e.k === 'Q') { rexMuda(r, 'espreita'); r.d = pq.cercado + 3; r.x = 6.3; r.z = r.d - mu.dist; r.gritou = false; return; }
-    if (e.k === 'P') { rexMuda(r, 'atras'); selvaAviso('A PONTE CAIU! ACELERA!', 110); pq.vel = 0.42; pq.ponte = true; return; }
+    if (e.k === 'P') { rexMuda(r, 'atras'); selvaAviso('A PONTE CAIU! ACELERA!', 110); pq.vel = parqueVelPonte(); pq.ponte = true; return; }
     if (r.est !== 'atras') { r.z = -26; }
-    rexMuda(r, 'lado'); r.lado = e.lado; r.alvo = e.alvo; rugido(false);
-    selvaDica('lado', e.lado > 0 ? '⚠ ELE VEM PELA ESQUERDA!' : '⚠ ELE VEM PELA DIREITA!', 80);
+    rexMuda(r, 'lado'); r.lado = mu.dificil ? sel.faixa || sorteia([-1, 1]) : e.lado; r.alvo = e.alvo; r.varre = e.k === 'V'; rugido(false);
+    selvaDica('lado', r.lado > 0 ? '⚠ ELE VEM PELA ESQUERDA!' : '⚠ ELE VEM PELA DIREITA!', 80);
 }
 
 /* ---------------- o T-Rex ----------------
@@ -153,21 +159,23 @@ function parqueRexTick() {
         boca = r.t > 112 && r.t < 200 ? 1 : 0.15;
         if (r.t === 200) selvaAviso('ACELERA!', 80);
         if (r.t > 205) { x = 2.6; vx = 0.05; boca = 0.9; baixo = 0.5; }
-        if (z < -7) { rexMuda(r, 'atras'); pq.vel = mundo.trechos[mu.trecho].vel; pq.motor = 1; selvaAviso('👀 OLHE O RETROVISOR!', 110); }
+        if (z < -7) { rexMuda(r, 'atras'); pq.vel = mundoVel(); pq.motor = 1; selvaAviso('👀 OLHE O RETROVISOR!', 110); }
     } else if (r.est === 'atras') {
         // cada coração perdido deixa ele mais perto
         z = -(8.5 + mu.vidas * 3.3) + Math.sin(r.t * 0.02) * 2; x = sel.x * 0.5; vz = 0.02; boca = r.t % 170 < 45 ? 0.9 : 0.15;
         if (r.t % 170 === 5 && r.t > 100) rugido(false);
         if (pq.ponte && mu.dist > pq.a - 1.5) { rexMuda(r, 'salto'); pq.voo = 1; parqueDecolar(); }
     } else if (r.est === 'lado') {
-        larga = 1; x = r.lado * 5.1; vx = 0.09; boca = 0.5; z = r.t < 26 ? -12 : -1.6; vz = r.t < 26 ? 0.06 : 0.055;
-        if (r.t > 84) { rexMuda(r, 'mira'); rugido(true); r.grito = 45; if (r.alvo.length > 1) selvaDica('dupla', '⚠ DUAS TRILHAS!', 70); else selvaDica('mira', 'SAIA DA TRILHA VERMELHA!', 80); }
+        const dif = mu.dificil, junto = dif ? 14 : 26;
+        larga = 1; x = r.lado * 5.1; vx = 0.09; boca = 0.5; z = r.t < junto ? -12 : -1.6; vz = r.t < junto ? 0.06 : dif ? 0.075 : 0.055;
+        if (r.t > (dif ? PARQUE_DIF.lado : 84)) { rexMuda(r, 'mira'); rugido(true); r.grito = 45; if (dif) r.alvo = parqueAlvo(r); if (r.alvo.length > 2) selvaAviso('⬆ ELE VAI VARRER: PULE!', 50); else if (r.alvo.length > 1) selvaDica('dupla', '⚠ DUAS TRILHAS!', 70); else selvaDica('mira', 'SAIA DA TRILHA VERMELHA!', 80); }
     } else if (r.est === 'mira') {
         larga = 1; x = r.lado * 5.1; z = -1.6; boca = clamp(r.t / 30, 0, 1); baixo = 0.35;
-        if (r.t > 46) { rexMuda(r, 'bote'); noise({ dur: 0.3, vol: 0.2, filter: 500, filterEnd: 1800 }); }
+        if (r.t > (!mu.dificil ? 46 : r.alvo.length > 2 ? PARQUE_DIF.varre : PARQUE_DIF.mira)) { rexMuda(r, 'bote'); noise({ dur: 0.3, vol: 0.2, filter: 500, filterEnd: 1800 }); }
     } else if (r.est === 'bote') {
-        larga = 1; x = r.lado * (r.alvo.length > 1 ? 2.5 : 4.0); vx = 0.2; z = -2.6; boca = r.t < 13 ? 1 : 0; baixo = 1.05; yaw = -r.lado * (r.alvo.length > 1 ? 0.34 : 0.3);
-        if (r.t >= 11 && r.t <= 19 && sel.y < 1.3 && r.alvo.some(parquePerto)) selvaFerir();
+        const varre = r.alvo.length > 2;
+        larga = 1; x = r.lado * (varre ? 3.4 - 4.4 * clamp(r.t / 22, 0, 1) : r.alvo.length > 1 ? 2.5 : 4.0); vx = 0.2; z = -2.6; boca = r.t < 13 ? 1 : 0; baixo = 1.05; yaw = -r.lado * (r.alvo.length > 1 ? 0.34 : 0.3);
+        if (varre ? r.t >= 12 && r.t <= 17 && sel.y < 0.6 : r.t >= 11 && r.t <= 19 && sel.y < 1.3 && r.alvo.some(parquePerto)) selvaFerir();
         if (r.t === 14) noise({ dur: 0.09, vol: 0.28, filter: 2600 });
         if (r.t > 28 && !gameOver) { rexMuda(r, 'volta'); if (mu.inv <= 0) { score += 25; addCombo(); } }
     } else if (r.est === 'volta') {
@@ -192,7 +200,7 @@ function parqueRexTick() {
 /* ---------------- a ponte ---------------- */
 const VOO_G = 0.0046;
 function parqueDecolar() {
-    pq.v0 = VOO_G * 0.5 * (pq.b - pq.a + 7) / 0.42; pq.t = 0; pq.vel = gameSpeed = 0.42; pq.pousou = false;
+    pq.v0 = VOO_G * 0.5 * (pq.b - pq.a + 7) / parqueVelPonte(); pq.t = 0; pq.vel = gameSpeed = parqueVelPonte(); pq.pousou = false;
     sel.camAlvo = 1; sel.faixa = 0; sel.abaixaT = 0; sel.segura = false;
     boomSound(); flash = 0.15; rugido(true); selvaAviso('SEGURA!!!', 70);
 }
@@ -214,9 +222,11 @@ MUNDOS.parque = {
     trechos: [{ nome: 'O Passeio', vel: 0.27 }, { nome: 'A Cerca Caiu', vel: 0.31 }, { nome: 'Ponte Quebrada', vel: 0.335 }],
     estrelas: ['Saltar a ponte', 'Não usar checkpoint', 'Pegar 80% do âmbar'],
     recordeKey: 'recorde_parque', estrelasKey: 'parque_estrelas',
+    dificil: { vel: 1.35, meta: 'Saltar a ponte com 1 coração', chamada: '1 coração, sem checkpoint, sem poderes. A estrada muda e o T-Rex morde onde você está' },
+    progresso: () => clamp(Math.floor(mu.dist / (pq.vao + BLOCO) * 100), 0, 99),
     barra() {
-        const v = Math.max(0, mu.vidas), r = sel.rex, p = clamp(Math.floor(mu.dist / (pq.vao + BLOCO) * 100), 0, 100);
+        const r = sel.rex, p = clamp(Math.floor(mu.dist / (pq.vao + BLOCO) * 100), 0, 100);
         const perto = r.est === 'atras' ? ` 🦖 ${Math.max(1, Math.round(-r.z - 4))}m` : '';
-        return `<span class="active-powerup">${'❤️'.repeat(v)}${'🖤'.repeat(SELVA_VIDAS - v)}</span><span class="active-powerup">🚙 ${p}%${perto}</span>`;
+        return `${coracoes()}<span class="active-powerup">🚙 ${p}%${perto}</span>`;
     }
 };
