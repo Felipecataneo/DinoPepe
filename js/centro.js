@@ -37,17 +37,31 @@ const CENTRO_RONDA = [
 ];
 const CENTRO_PANELAS = [[24, -1], [42, -1], [62, 1], [75, 0], [93, 1], [111, 0]];      // pisar faz barulho
 
+/* Modo Difícil: filas e rondas sorteadas, raptors que notam mais rápido e um bote que mira onde o Dino está (!A).
+   Com o corpo a corrida e os botes são mais lentos: a câmera responde com atraso. */
+const CENTRO_DIF = { passo: [15, 18.5], folga: 58, corpo: 0.72, fim: 0.4, nota: 0.045, notaCorpo: 0.034, pega: 48 };
+const centroRapido = () => mu.dificil && !cp.usa;
+const centroRotaDif = () => { difAntes = ''; const f = difFilas; return [[...f(7), '!S', ...f(5), '!V', ...f(5)], ['!P', ...f(3), '!A', ...f(3), '!A', ...f(2), '!A', '!A', ...f(3), '!X', ...f(7)]]; };
+function centroRondaDif() {
+    const tras = 1 + Math.floor(Math.random() * 4), um = () => [sorteia([-1, 0, 1])], dois = () => sorteia([[0, 1], [0, -1], [1, -1]]);
+    return [9, 30, 48, 66, 80, 98, 116].map((q, i) => i === 6 ? [q, 'freezer'] : i === tras ? [q, 'tras'] : [q, i ? dois() : um(), Math.random() < 0.5]);
+}
+// do lado de cá ele morde a trilha do Dino; se o Dino está longe, salta por cima da primeira e cai nas outras duas
+function centroAlvo(r) {
+    const f = sel.faixa, perto = f === r.lado || f === 0 && Math.random() < 0.5;
+    return !perto ? [0, -r.lado] : f === r.lado && Math.random() < 0.5 ? [r.lado] : [r.lado, 0];
+}
 function centroMontar() {
     sel.obs = []; sel.ambar = []; sel.eventos = []; mu.moedas = [];
     let d = 44;
     const gota = (d, l, h) => { const m = { d, l, h, i: mu.moedas.length }; mu.moedas.push(m); sel.ambar.push(m); };
     const filas = (rota, passo, s) => rota.forEach(f => {
         if (f[0] === '!') {
-            const k = f[1], lado = 'Ee'.includes(k) ? 1 : -1, dupla = 'ed'.includes(k), e = { d: d - passo + 6, k, lado, alvo: dupla ? [lado, 0] : [lado] };
+            const k = f[1], lado = 'Ee'.includes(k) ? 1 : -1, dupla = 'ed'.includes(k), e = { d: d - passo + 6, k, lado, alvo: dupla ? [lado, 0] : [lado], mira: k === 'A' };
             if (k === 'X') { e.d = Math.max(e.d, ct.cozB + 40); ct.buraco = Math.round((e.d + 31) / 8.75) * 8.75; ct.cerco = ct.buraco - 7.2; }
             sel.eventos.push(e);
             if ('EDed'.includes(k)) for (let q = 0; q < 5; q++) gota(e.d + 32 + q * 2.6, dupla ? -lado : 0, 0.8);        // o âmbar mostra a trilha segura
-            d = e.d + CENTRO_FOLGA[k]; return;
+            d = e.d + (k === 'A' ? CENTRO_DIF.folga : CENTRO_FOLGA[k] + (mu.dificil && k === 'P' ? 24 : 0)); return;
         }
         if (f === 'ggg') { sel.obs.push({ t: 'g', d, l: 0, n: 3 }); for (let i = 0; i < 3; i++) gota(d - 2 + i * 2, 0, 0.35); }
         else for (let i = 0; i < 3; i++) {
@@ -58,14 +72,15 @@ function centroMontar() {
         }
         d += passo;
     });
-    mu.inicio[0] = 0; filas(CENTRO_ROTA[0], 20, 0);
+    const dif = mu.dificil, rota = dif ? centroRotaDif() : CENTRO_ROTA, passo = dif ? CENTRO_DIF.passo : [20, 23];
+    mu.inicio[0] = 0; filas(rota[0], passo[0], 0);
     ct.cozA = Math.ceil((d - 8) / BLOCO) * BLOCO; ct.cozB = ct.cozA + BLOCO * 4;
     mu.inicio[1] = ct.cozA + 1.5; mu.inicio[2] = ct.cozB + 2;
-    CENTRO_RONDA.forEach(([q, k, fareja]) => sel.eventos.push({ d: ct.cozA + q, k: 'ronda', quem: k, fareja }));
-    CENTRO_PANELAS.forEach(([q, l]) => sel.obs.push({ t: 'k', d: ct.cozA + q, l, n: 1 }));
+    (dif ? centroRondaDif() : CENTRO_RONDA).forEach(([q, k, fareja]) => sel.eventos.push({ d: ct.cozA + q, k: 'ronda', quem: k, fareja }));
+    CENTRO_PANELAS.forEach(([q, l]) => sel.obs.push({ t: 'k', d: ct.cozA + q, l: dif ? sorteia([-1, 0, 1]) : l, n: 1 }));
     // na cozinha o âmbar fica nos corredores por onde vale a pena passar
     [[5, 0], [17, 1], [36, 0], [54, 1], [72, -1], [86, -1], [104, 0]].forEach(([q, l]) => { for (let i = 0; i < 3; i++) gota(ct.cozA + q + i * 1.5, l, 0.5); });
-    d = ct.cozB + 24; filas(CENTRO_ROTA[1], 23, 1);
+    d = ct.cozB + 24; filas(rota[1], passo[1], 1);
     ct.fim = Math.ceil((d + 4) / BLOCO) * BLOCO;
     sel.obs.sort((a, b) => a.d - b.d); sel.eventos.sort((a, b) => a.d - b.d);
 }
@@ -79,7 +94,7 @@ function centroReiniciar() {
     mu.dist = mu.inicio[mu.ck];
     sel.obs = sel.obs.filter(o => o.d > mu.dist + (mu.ck === 1 ? 4 : 12));
     sel.eventos = sel.eventos.filter(e => e.d >= mu.dist);
-    ct.vel = mundo.trechos[mu.trecho].vel; gameSpeed = baseGameSpeed = ct.vel;
+    ct.vel = gameSpeed = baseGameSpeed = mundoVel();
     sel.noite = mu.trecho ? 1 : 0; sel.chuva = 0;
     Object.assign(ct, { alerta: 0, baixo: false, luz: mu.trecho ? 0 : 1, raps: [rapNovo(), rapNovo(), rapNovo()], cena: '', cenaT: 0, faixa0: 0, coz: mu.trecho === 1 ? 1 : 0, abre: 0, porta: 0, preso: false, rombo: 0, visto: 0, larga: 0, faixaCai: 0, amanhece: 0, passo: 0, guia: '' });
     comecar3D(); corpoPreparar();
@@ -126,7 +141,7 @@ function centroTick() {
         if (ct.baixo) sel.abaixaT = 3;
         ct.vel = sel.abaixa > 0.5 ? CE_ENGATINHA : CE_ANDA;
     }
-    gameSpeed += (ct.vel * (cp.usa && !coz ? CE_CORPO : 1) - gameSpeed) * (coz ? 0.12 : 0.05);
+    gameSpeed += (ct.vel * (cp.usa && !coz ? mu.dificil ? CENTRO_DIF.corpo : CE_CORPO : 1) - gameSpeed) * (coz ? 0.12 : 0.05);
     const x0 = sel.x, y0 = sel.y;
     if (cp.usa && !coz) {
         if (sel.vy === SELVA_PULO) sel.vy = CE_PULO;
@@ -145,10 +160,7 @@ function centroTick() {
 
     // checkpoints nas duas portas
     if (mu.trecho < 2 && mu.dist >= mu.inicio[mu.trecho + 1]) {
-        mu.trecho++; mu.ck = mu.trecho; ct.baixo = false;
-        baseGameSpeed = ct.vel = mundo.trechos[mu.trecho].vel;
-        mu.vidas = Math.min(SELVA_VIDAS, mu.vidas + 1); ct.alerta = 0;
-        showPhaseText('🚩 ' + mundo.trechos[mu.trecho].nome); toast('🚩 Checkpoint!  +1 ❤️');
+        trecho3D(); ct.vel = baseGameSpeed; ct.baixo = false; ct.alerta = 0;
         setMusicMood(mu.trecho === 1 ? 'tensao' : 'selva');
         if (mu.trecho === 1) { ct.raps.forEach(r => rapMuda(r, 'fora')); centroDica('coz', '🤫 SEM BARULHO…', '🤫 SEM BARULHO…', 110); }
     }
@@ -203,8 +215,9 @@ function centroEvento(e) {
     if (e.k === 'P') { ct.cena = 'matilha'; ct.cenaT = 0; return; }
     if (e.k === 'X') { ct.cena = 'cerco'; ct.cenaT = 0; sel.faixa = 0; return; }
     const r = R.find(q => ['atras', 'fora'].includes(q.est)) || R[0];
-    rapMuda(r, 'lado'); r.lado = e.lado; r.alvo = e.alvo; r.z = -13; r.x = e.lado * 4.4; r.y = 0; raptorGrito(1);
-    { const t = e.lado > 0 ? '⚠ PELA ESQUERDA!' : '⚠ PELA DIREITA!'; centroDica('rlado', t, t, 70); }
+    const lado = e.mira ? sel.faixa || sorteia([-1, 1]) : e.lado;
+    rapMuda(r, 'lado'); r.lado = lado; r.alvo = e.alvo; r.escolhe = e.mira; r.z = -13; r.x = lado * 4.4; r.y = 0; raptorGrito(1);
+    { const t = lado > 0 ? '⚠ PELA ESQUERDA!' : '⚠ PELA DIREITA!'; centroDica('rlado', t, t, 70); }
 }
 function raptorGrito(v) {
     tone({ freq: 1500, freqEnd: 620, dur: 0.28, type: 'sawtooth', vol: 0.07 * v }); tone({ freq: 2100, freqEnd: 1250, dur: 0.2, type: 'square', vol: 0.025 * v, delay: 0.06 }); noise({ dur: 0.3, vol: 0.08 * v, filter: 2400, filterEnd: 900 });
@@ -230,7 +243,7 @@ function centroGuia() {
 }
 // quem está de pé na vista de um raptor vai sendo notado
 function centroAlerta() {
-    let ve = null; const nota = 0.026 / (1 + Math.min(ct.ajuda, 4) * 0.4);        // a cada derrota ali, eles demoram mais para notar
+    let ve = null; const nota = mu.dificil ? (cp.usa ? CENTRO_DIF.notaCorpo : CENTRO_DIF.nota) : 0.026 / (1 + Math.min(ct.ajuda, 4) * 0.4);        // a cada derrota ali, eles demoram mais para notar
     if (cp.usa) centroGuia();
     for (const r of ct.raps) {
         if (r.est !== 'ronda' || r.z < 0.2 || r.z > 8.5) continue;
@@ -286,7 +299,7 @@ function centroRaps() {
             // vem pelas costas: marca o corredor em que você está
             r.z = -10; if (r.t < 16) { r.l = sel.faixa; } r.x = r.l * faixa3; boca = 0.8;
             if (r.t % 9 === 0) noise({ dur: 0.05, vol: 0.05 + r.t * 0.001, filter: 1500 });
-            if (r.t > 72) rapMuda(r, 'carga');
+            if (r.t > (centroRapido() ? CENTRO_DIF.pega : 72)) rapMuda(r, 'carga');
         } else if (r.est === 'carga') {
             anda = 0.4; boca = 0.9; baixo = 0.6; r.z += 0.36;
             if (r.t === 6) raptorGrito(1.3);
@@ -303,13 +316,14 @@ function centroRaps() {
             r.z += (-(6.5 + i * 1.7) + Math.sin(r.t * 0.03 + i) * 0.8 - r.z) * 0.03; r.x += ((i ? -1 : 1) * 1.8 + sel.x * 0.4 - r.x) * 0.04; boca = r.t % 90 < 30 ? 0.8 : 0.2; anda = gameSpeed;
             if (r.t % 210 === 60 + i * 80) raptorGrito(0.6);
         } else if (r.est === 'lado') {
+            const mira = centroRapido() ? 44 : 58, bote = centroRapido() ? 82 : 108;
             r.x += (r.lado * 4.5 - r.x) * 0.1; r.z += (2.4 - r.z) * 0.06; boca = 0.5; anda = gameSpeed * 1.15;
-            if (r.t === 58) { raptorGrito(1.1); if (r.alvo.length > 1) centroDica('rdupla', '⚠ DUAS TRILHAS!', r.lado > 0 ? 'TUDO PRA DIREITA ➡️' : '⬅️ TUDO PRA ESQUERDA', 70); else centroDica('rmira', 'SAIA DA TRILHA VERMELHA!', '↔️ SAIA DO VERMELHO!', 80); }
-            r.mira = r.t > 58; baixo = r.mira ? 0.8 : 0.3;
-            if (r.t > 108) { rapMuda(r, 'bote'); r.x0 = r.x; noise({ dur: 0.25, vol: 0.14, filter: 700, filterEnd: 1900 }); }
+            if (r.t === mira) { raptorGrito(1.1); if (r.escolhe) r.alvo = centroAlvo(r); if (r.alvo.length > 1) centroDica('rdupla', '⚠ DUAS TRILHAS!', (r.alvo.includes(r.lado) ? r.lado : -r.lado) > 0 ? 'TUDO PRA DIREITA ➡️' : '⬅️ TUDO PRA ESQUERDA', 70); else centroDica('rmira', 'SAIA DA TRILHA VERMELHA!', '↔️ SAIA DO VERMELHO!', 80); }
+            r.mira = r.t > mira; baixo = r.mira ? 0.8 : 0.3;
+            if (r.t > bote) { rapMuda(r, 'bote'); r.x0 = r.x; noise({ dur: 0.25, vol: 0.14, filter: 700, filterEnd: 1900 }); }
         } else if (r.est === 'bote') {
             // atravessa as trilhas marcadas no ar
-            const fim = r.alvo.length > 1 ? -r.lado * 0.4 : r.lado * faixa3 * 0.75, k = Math.min(1, r.t / 22); r.mira = r.t < 14;
+            const longe = !r.alvo.includes(r.lado), fim = longe ? -r.lado * faixa3 * 0.9 : r.alvo.length > 1 ? -r.lado * 0.4 : r.lado * faixa3 * 0.75, k = Math.min(1, r.t / 22); r.mira = r.t < 14;
             r.x = mix(r.x0, fim, k); r.z = mix(2.4, 0.2, k); r.salto = Math.sin(k * Math.PI); r.y = r.salto * 1.5; boca = 1; yaw = -r.lado * 0.7 * (1 - k); baixo = 0;
             if (r.t >= 11 && r.t <= 22 && r.alvo.some(centroPerto)) selvaFerir();
             if (r.t > 22) { r.y = 0; r.salto = 0; rapMuda(r, 'volta'); noise({ dur: 0.12, vol: 0.14, filter: 260 }); if (mu.inv <= 0 && !gameOver) { score += 25; addCombo(); } }
@@ -357,8 +371,9 @@ function centroCena() {
         if (T === 262) { rapMuda(R[0], 'mordido'); rapMuda(R[1], 'foge'); rapMuda(R[2], 'foge'); raptorGrito(1.3); shakeMag = 12; }
         if (T === 312) { rapMuda(R[0], 'voa'); raptorGrito(0.8); }
         if (T === 322) { rugido(true); r.grito = 80; shakeMag = 14; }
-        if (T === 372) { ct.vel = 0.33; selvaAviso('CORRE PRA SAÍDA!', 90); setMusicMood('selva'); }
-        if (T > 372) { ct.vel = 0.33; if (T === 440) { ct.cena = ''; } }
+        const corre = mu.dificil ? CENTRO_DIF.fim : 0.33;
+        if (T === 372) { ct.vel = corre; selvaAviso('CORRE PRA SAÍDA!', 90); setMusicMood('selva'); }
+        if (T > 372) { ct.vel = corre; if (T === 440) { ct.cena = ''; } }
     } else if (!ct.cena && mu.trecho === 2 && mu.dist > ct.fim - 6) { ct.cena = 'saida'; ct.cenaT = 0; sel.faixa = 0; ct.baixo = false; }
     if (ct.cena === 'saida') {
         const T = ct.cenaT, alem = mu.dist - ct.fim; sel.faixa = 0; ct.vel = alem < 7 ? 0.3 : Math.max(0, 0.3 - (alem - 7) * 0.03);
@@ -399,7 +414,7 @@ MUNDOS.centro = {
     vitoria: 'Você saiu vivo!', reiniciar: centroReiniciar, tick: centroTick, pular: centroPular,
     iniciar: () => corpoEscolher(MUNDOS.centro), montar3D: passo => centroMontar3D(passo), render: () => centroRender(),
     caiu() {
-        if (mu.trecho === 1) ct.ajuda++;
+        if (mu.trecho === 1 && !mu.dificil) ct.ajuda++;
         sel.aviso = 0; ct.cena = ''; ct.baixo = false; sel.camAlvo = 1; raptorGrito(1.3);
         const r = ct.raps.slice().sort((a, b) => Math.abs(a.z) - Math.abs(b.z)).find(q => q.est !== 'preso' && q.est !== 'fora') || ct.raps.find(q => q.est !== 'preso');
         ct.raps.forEach(q => { if (q !== r && q.est !== 'preso') rapMuda(q, 'fora'); });
@@ -410,8 +425,10 @@ MUNDOS.centro = {
     trechos: [{ nome: 'O Saguão', vel: 0.21 }, { nome: 'A Cozinha', vel: CE_ANDA }, { nome: 'A Fuga', vel: 0.27 }],
     estrelas: ['Sair do prédio', 'Não usar checkpoint', 'Pegar 80% do âmbar'],
     recordeKey: 'recorde_centro', estrelasKey: 'centro_estrelas',
+    dificil: { vel: 1.35, meta: 'Sair do prédio com 1 coração', chamada: '1 coração, sem checkpoint, sem poderes. Os raptors notam mais rápido e a ronda muda' },
+    progresso: () => clamp(Math.floor(mu.dist / ct.fim * 100), 0, 99),
     barra() {
-        const v = Math.max(0, mu.vidas), p = clamp(Math.floor(mu.dist / ct.fim * 100), 0, 100), n = Math.ceil(ct.alerta * 5 - 0.05);
-        return `<span class="active-powerup">${'❤️'.repeat(v)}${'🖤'.repeat(SELVA_VIDAS - v)}</span>` + (mu.trecho === 1 ? `<span class="active-powerup ctOlho${n > 2 ? ' ruim' : ''}">👁️ ${'▮'.repeat(Math.max(0, n))}${'▯'.repeat(5 - Math.max(0, n))}</span>` : `<span class="active-powerup">🏛️ ${p}%</span>`);
+        const p = clamp(Math.floor(mu.dist / ct.fim * 100), 0, 100), n = Math.ceil(ct.alerta * 5 - 0.05);
+        return coracoes() + (mu.trecho === 1 ? `<span class="active-powerup ctOlho${n > 2 ? ' ruim' : ''}">👁️ ${'▮'.repeat(Math.max(0, n))}${'▯'.repeat(5 - Math.max(0, n))}</span>` : `<span class="active-powerup">🏛️ ${p}%</span>`);
     }
 };

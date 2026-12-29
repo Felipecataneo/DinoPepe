@@ -112,7 +112,7 @@ async function neveCena(passo) {
         f() { const g = new THREE.Group(); [1, -1].forEach(l => { const x = l * 1.95; g.add(malha(fundir([tuboG(0.035, [x, -0.3, 0], [x, 1.9, 0], 6), tuboG(0.035, [x + l * 0.85, -0.3, 0], [x + l * 0.85, 1.9, 0], 6)]), preto)); const p = malha(caixaG(0.85, 0.75, 0.03, x + l * 0.42, 1.45, 0), azul); g.add(p); (g.pano = g.pano || []).push(p); }); return g; }
     };
     P.pecas = {}; P.panos = [azul, verm, verde];
-    for (const [k, n] of [['p', 9], ['r', 5], ['n', 3], ['t', 4], ['g', 3], ['k', 3], ['f', 4]]) P.pecas[k] = Array.from({ length: n }, () => { const m = P.faz[k](); m.visible = false; G0.add(m); return m; });
+    for (const [k, n] of [['p', 14], ['r', 13], ['n', 3], ['t', 4], ['g', 4], ['k', 3], ['f', 4]]) P.pecas[k] = Array.from({ length: n }, () => { const m = P.faz[k](); m.visible = false; G0.add(m); return m; });
     P.pecas.f.at(-1).pano[0].material = verde;           // só aparece ao acertar a bandeira: assim já é preparado no carregamento
     P.cris = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.2, 0), new THREE.MeshStandardMaterial({ color: '#39d0ff', emissive: '#0a8fe0', emissiveIntensity: 0.95, roughness: 0.1, flatShading: true }), 46); P.cris.frustumCulled = false; G0.add(P.cris);
     await passo(95);

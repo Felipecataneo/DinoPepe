@@ -43,7 +43,7 @@ Estrelas, moedas e recordes ficam só no aparelho. As perdas dentro do mesmo apa
 
 * **Álbum dos dinossauros:** cada fase esconde fósseis. Juntar um conjunto libera o bicho em 3D para girar, com nome, tamanho e época reais.
 * **Fase secreta:** ao juntar as 21 estrelas (ele já juntou), surge no mar do mapa um ponto novo, com o **Mosassauro** debaixo d'água. Um motivo para buscar as estrelas que faltam.
-* **Modo Difícil:** feito na Selva, falta o Pepe testar. Ele já tem as 21 estrelas, então isto passou à frente do resto. Se ele gostar, levar às outras seis fases; o Vulcão e o Vale são os que mais mudam, porque usam o motor 2D.
+* **Modo Difícil:** feito nas sete fases (tabela no `README.md`). Falta ver o Pepe jogar em cada uma: o ajuste foi feito só com jogadores simulados.
 
 ## 5. Arrumar a casa
 

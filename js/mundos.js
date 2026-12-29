@@ -38,9 +38,16 @@ const mu = {
 const vx = wx => wx - mu.dist + dino.x;        // mundo -> tela
 const bate = (b, x, y, w, h) => b.x < x + w && b.x + b.w > x && b.y < y + h && b.y + b.h > y;
 
+/* ---------------- sorteios do Modo Difícil ---------------- */
+const sorteia = lista => lista[Math.floor(Math.random() * lista.length)];
+const sorteiaEntre = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const embaralhar = lista => { for (let i = lista.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [lista[i], lista[j]] = [lista[j], lista[i]]; } return lista; };
+// monta n peças ao acaso, nunca a mesma duas vezes seguidas
+function sorteiaPecas(lista, n) { let antes = null; for (let i = 0; i < n; i++) { let p; do p = sorteia(lista); while (p === antes); (antes = p)(); } }
+
 /* ---------------- construtor do percurso ---------------- */
 function construtor() {
-    const k = { c: -400, S: mundo.trechos[0].vel };
+    const k = { c: -400, S: mundoVel(0) };
     k.seg = (q, h = 0, tipo = 'chao', o) => { mu.segs.push({ a: k.c, b: k.c + q * k.S, h, tipo, y: 0, vy: 0, pisado: -1, ...o }); k.c += q * k.S; };
     // chão seguido de chão vira um trecho só (senão a emenda aparece como fresta)
     k.chao = q => { const u = ultimoChao(); if (u && u.b === k.c) { k.c += q * k.S; u.b = k.c; } else k.seg(q); };
@@ -49,7 +56,7 @@ function construtor() {
     k.moeda = (q, h) => mu.moedas.push({ x: k.c + q * k.S, h, i: mu.moedas.length });
     k.linha = (q, h, n = 4) => { for (let i = 0; i < n; i++) k.moeda(q + i * 6, h); };
     k.arco = (q, larg, alt) => { for (let i = 0; i < 5; i++) k.moeda(q + larg * i / 4, 45 + Math.sin(i / 4 * Math.PI) * alt); };
-    k.trecho = i => { mu.inicio[i] = k.c; k.S = mundo.trechos[i].vel; };
+    k.trecho = i => { mu.inicio[i] = k.c; k.S = mundoVel(i); };
     return k;
 }
 
@@ -126,7 +133,7 @@ function mundoReiniciar() {
     mu.trecho = mu.ck;
     mu.dist = mu.inicio[mu.ck];
     mu.inv = 0; mu.fim = false; mu.novas = 0;
-    gameSpeed = baseGameSpeed = mundo.trechos[mu.trecho].vel;
+    gameSpeed = baseGameSpeed = mundoVel();
     mundo.comecar();
 
     dino.x = dinoCasa(); dino.y = groundY - dino.h; dino.chao = groundY;
@@ -138,7 +145,7 @@ function mundoReiniciar() {
     document.getElementById('duckBtn').style.display = 'flex';
     roarBtn.style.display = 'none';
     if (soundEnabled) bgMusic.play().catch(() => {});
-    showPhaseText((mu.trecho === 0 ? mundo.icone : '🚩') + ' ' + mundo.trechos[mu.trecho].nome);
+    showPhaseText((mu.dificil ? '👑' : mu.trecho === 0 ? mundo.icone : '🚩') + ' ' + mundo.trechos[mu.trecho].nome);
 }
 
 /* ---------------- dano ---------------- */
@@ -180,9 +187,9 @@ function mundoTick() {
 
     // novo trecho = checkpoint
     if (mu.trecho < 2 && mu.dist >= mu.inicio[mu.trecho + 1]) {
-        mu.trecho++; mu.ck = mu.trecho;
-        baseGameSpeed = mundo.trechos[mu.trecho].vel; gameSpeed = baseGameSpeed;
-        showPhaseText('🚩 ' + mundo.trechos[mu.trecho].nome);
+        mu.trecho++; if (!mu.dificil) mu.ck = mu.trecho;
+        baseGameSpeed = gameSpeed = mundoVel();
+        showPhaseText((mu.dificil ? '👑 ' : '🚩 ') + mundo.trechos[mu.trecho].nome);
         mundo.checkpoint();
     }
 

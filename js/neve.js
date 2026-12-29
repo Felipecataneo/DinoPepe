@@ -29,16 +29,43 @@ const NEVE_ROTA = [
     ['p2 p-3 c0', 'p-1 p4 c2', '!vulto', 'g c0', 'r1 p-3 c-1', 'T c0', 'p3 p0 c-3', 'k1', 'p-2 n3 c1', 'g c0', 'f-3 c-3', 'p-4 p0 c3', 'T c0', 'g c0', 'r-2 p2 c0', 'k-1', 'p1 p-3 c4', 'f3 c3', 'T c0', 'p-1 p4 c2'],
     ['!solta', 'c0', 'r1 c-2', 'T c0', 'p2 p-2 c0', 'g c0', 'k0', 'p-1 r3 c1', 'r-3 p1 c-1', 'T c0', 'f3 c3', 'p0 p5 c-3', 'g c0', 'T c0', '!perto', 'c0', 'k1', 'r0 p-4 c3', 'p3 p-1 c1', 'g c0', 'f-2 c-2', 'T c0', '!fim']
 ];
+/* Modo Difícil: descida sorteada. "w" = parede de pedras e pinheiros com uma passagem na posição u.
+   De uma passagem à outra há sempre tempo de chegar: até 4,8 m, ou 2,4 m quando se vem de um pulo. */
+const NEVE_DIF = { passo: [28, 28, 29], vao: 1.25, corpo: 0.88 };        // com o corpo, mais devagar: a câmera responde com atraso
+function neveRotaDif() {
+    let u = 0, antes = '';
+    const filas = n => Array.from({ length: n }, () => {
+        let t; do t = sorteia(['w', 'w', 'w', 'T', 'g']); while (t === antes && t !== 'w');
+        if (t === 'w') {
+            const max = antes === 'T' ? 2.4 : 4.8, min = antes === 'T' ? 0.8 : 2.2; let v;
+            do v = u + sorteia([-1, 1]) * (min + Math.random() * (max - min)); while (Math.abs(v) > 4.6);
+            u = v;
+        }
+        antes = t; return t === 'w' ? 'w' + u.toFixed(1) : t + ' c' + u.toFixed(1);
+    });
+    const rampa = () => { antes = 'T'; return 'k' + u.toFixed(1); };
+    return [[...filas(6), rampa(), ...filas(6)], ['!vulto', ...filas(9), rampa(), ...filas(9)], ['!solta', ...filas(10), '!perto', ...filas(9), '!fim']];
+}
+function neveParede(d, u) {
+    for (const lado of [-1, 1]) {
+        let borda = NEVE_DIF.vao, k = Math.random() < 0.5;
+        while (borda < NE_LARG - lado * u + 0.3 || borda === NEVE_DIF.vao) {
+            const f = (k = !k) ? 'p' : 'r', r = k ? 0.7 : 1.1;
+            sel.obs.push({ t: 'p', f, d, l: u + lado * (borda + r), r }); borda += r * 2 + 0.5;
+        }
+    }
+}
 function neveMontar() {
     sel.obs = []; sel.ambar = []; sel.eventos = []; mu.moedas = []; ne.bandeiras = []; ne.rampas = [];
-    const passo = [30, 29, 29], gota = (d, l, h) => { const m = { d, l, h, i: mu.moedas.length }; mu.moedas.push(m); sel.ambar.push(m); };
+    const dif = mu.dificil, passo = dif ? NEVE_DIF.passo : [30, 29, 29], gota = (d, l, h) => { const m = { d, l, h, i: mu.moedas.length }; mu.moedas.push(m); sel.ambar.push(m); };
     let d = 46;
-    NEVE_ROTA.forEach((filas, s) => {
+    (dif ? neveRotaDif() : NEVE_ROTA).forEach((filas, s) => {
         mu.inicio[s] = s ? d - 14 : 0;
         filas.forEach(f => {
-            if (f[0] === '!') { sel.eventos.push({ d: d - 14, n: f.slice(1) }); if (f === '!fim') { ne.fim = d + 24; d += 60; } else d += f === '!vulto' ? 24 : 92; return; }
+            if (f[0] === '!') { sel.eventos.push({ d: d - 14, n: f.slice(1) }); if (f === '!fim') { ne.fim = d + 24; d += 60; } else d += f === '!vulto' ? 24 : dif && f === '!solta' ? 134 : 92; return; }
             f.split(' ').forEach(q => {
                 const t = q[0], u = Number(q.slice(1).split('>')[0]) || 0;
+                if (t === 'w') neveParede(d, u);
                 if ('prn'.includes(t)) sel.obs.push({ t: 'p', f: t, d, l: u, r: t === 'r' ? 1.1 : t === 'n' ? 0.85 : 0.7 });
                 if (t === 't' || t === 'T') sel.obs.push({ t: 't', d, l: u, r: t === 'T' ? 20 : 2.4 });
                 if (t === 'g') sel.obs.push({ t: 'g', d, l: 0, r: 20 });
@@ -46,7 +73,7 @@ function neveMontar() {
                 if (t === 'k') { ne.rampas.push({ d, l: u }); for (let i = 0; i < 5; i++) gota(d + 7 + i * 4.6, u, 1.5 + Math.sin((i + 0.6) / 5 * Math.PI) * 2.1); }
                 if (t === 'c') { const b = q.includes('>') ? Number(q.split('>')[1]) : u; for (let i = 0; i < 4; i++) gota(d - 4.5 + i * 3, u + (b - u) * i / 3, f.includes('T') ? [1.0, 1.9, 1.9, 1.0][i] : f.includes('g') ? 0.4 : 0.75); }
             });
-            d += f[0] === 'k' ? passo[s] + 14 : passo[s];
+            d += f[0] === 'k' ? passo[s] + (dif ? 26 : 14) : passo[s];
         });
     });
 }
@@ -60,7 +87,7 @@ function neveReiniciar() {
     sel.obs = sel.obs.filter(o => o.d > mu.dist + 20);
     sel.eventos = sel.eventos.filter(e => e.d >= mu.dist);
     Object.assign(ne, { vu: 0, tecla: 0, teclas: {}, dedo: null, alvo: null, vel: 0.4, giro: 0, girando: 0, manobras: 0, noAr: 0, rampa: null, voo: false, vooT: 0, clima: mu.trecho === 1 ? 1 : 0, tarde: mu.trecho === 2 ? 1 : 0, aval: 34, rastro: [], spray: 0, vulto: 0, mancha: 0 });
-    baseGameSpeed = mundo.trechos[mu.trecho].vel; gameSpeed = 0;
+    baseGameSpeed = mundoVel(); gameSpeed = 0;
     comecar3D();
     if (!corpoPreparar() && mu.trecho === 0) selvaDica('neve', '⬅ ARRASTE O DINO ➡', 170);
 }
@@ -78,7 +105,7 @@ function neveTecla(c, v) {
 function neveDedo(dx, dy) {
     if (dx === null) { ne.dedo = null; sel.segura = false; return false; }
     const t = performance.now();
-    if (!ne.dedo || (dx === 0 && dy === 0)) ne.dedo = { x0: sel.x, dx: 0, rastro: [], puxou: 0, quando: -1e9, baixo: 0 };
+    if (!ne.dedo) ne.dedo = { x0: sel.x, dx: 0, rastro: [], puxou: 0, quando: -1e9, baixo: 0 };
     const D = ne.dedo, R = D.rastro; D.dx = dx;
     R.push([t, dx, dy]); while (t - R[0][0] > 140) R.shift();
     const px = dx - R[0][1], py = dy - R[0][2];          // o que o dedo andou agora há pouco
@@ -90,7 +117,9 @@ function neveDedo(dx, dy) {
         if (py < 0) { if (sel.segura) sel.segura = false; else nevePular(); } else { D.baixo = dy; selvaAbaixar(true); }
     }
     if (sel.segura && dy < D.baixo - 24) { sel.segura = false; D.quando = t; }
-    if (Math.abs(dx) > 8) ne.alvo = clamp(D.x0 - dx * neveEscala(), -NE_LARG + 0.5, NE_LARG - 0.5);
+    // a folga de 8 px é só para o toque não virar arrasto: depois de sair dela, voltar ao começo também vale
+    if (Math.abs(dx) > 8) D.vira = true;
+    if (D.vira) ne.alvo = clamp(D.x0 - dx * neveEscala(), -NE_LARG + 0.5, NE_LARG - 0.5);
     return Math.abs(dx) > 14 || Math.abs(dy) > 14;
 }
 const neveEscala = () => 2 * NE_LARG / Math.min(window.innerWidth * 0.55, 300);      // metros de pista por pixel de dedo
@@ -143,9 +172,7 @@ function neveTick() {
     neveAndar();
 
     if (mu.trecho < 2 && mu.dist >= mu.inicio[mu.trecho + 1]) {
-        mu.trecho++; mu.ck = mu.trecho; baseGameSpeed = mundo.trechos[mu.trecho].vel;
-        mu.vidas = Math.min(SELVA_VIDAS, mu.vidas + 1);
-        showPhaseText('🚩 ' + mundo.trechos[mu.trecho].nome); toast('🚩 Checkpoint!  +1 ❤️');
+        trecho3D();
     }
     if (sel.eventos.length && mu.dist >= sel.eventos[0].d) neveEvento(sel.eventos.shift().n);
     ne.clima += ((mu.trecho === 1 ? 1 : mu.trecho === 2 ? 0.12 : 0) - ne.clima) * 0.012;
@@ -165,7 +192,7 @@ function neveAndar() {
     // velocidade: agachar acelera, bater e sair da pista freiam
     const fora = Math.abs(sel.x) > NE_LARG - 0.4, alvo = (sel.abaixa > 0.5 && sel.y <= 0 ? 1.16 : 1) * (fora ? 0.72 : 1);
     ne.vel += (alvo - ne.vel) * (ne.vel < alvo ? 0.018 : 0.05);
-    gameSpeed = baseGameSpeed * ne.vel;
+    gameSpeed = baseGameSpeed * ne.vel * (mu.dificil && cp.usa ? NEVE_DIF.corpo : 1);
     mu.dist += gameSpeed; sel.fase += gameSpeed;
     if (mu.inv > 0) mu.inv--;
     if (sel.tropeco > 0) sel.tropeco--;
@@ -286,10 +313,12 @@ MUNDOS.neve = {
     trechos: [{ nome: 'O Pico', vel: 0.30 }, { nome: 'Nevasca', vel: 0.335 }, { nome: 'A Avalanche', vel: 0.365 }],
     estrelas: ['Saltar o abismo', 'Não usar checkpoint', 'Pegar 80% dos cristais'],
     recordeKey: 'recorde_neve', estrelasKey: 'neve_estrelas',
+    dificil: { vel: 1.3, meta: 'Saltar o abismo com 1 coração', chamada: '1 coração, sem checkpoint, sem poderes. Paredes de pedra com uma passagem só' },
+    progresso: () => clamp(Math.floor(mu.dist / ne.fim * 100), 0, 99),
     // caiu na avalanche: a câmera vira e a neve engole a tela
     caiu() { sel.aviso = 0; if (mu.trecho === 2) { sel.camAlvo = 1; if (sel.rex.est !== 'atras') rexMuda(sel.rex, 'atras'); sel.rex.t = 300; ne.camT = 0; } },
     barra() {
-        const v = Math.max(0, mu.vidas), p = Math.min(100, Math.floor(mu.dist / ne.fim * 100));
-        return `<span class="active-powerup">${'❤️'.repeat(v)}${'🖤'.repeat(SELVA_VIDAS - v)}</span><span class="active-powerup">🏂 ${p}%${mu.trecho === 2 && !mu.venceu ? ` 🏔️ ${Math.round(ne.aval)}m` : ''}</span>`;
+        const p = Math.min(100, Math.floor(mu.dist / ne.fim * 100));
+        return `${coracoes()}<span class="active-powerup">🏂 ${p}%${mu.trecho === 2 && !mu.venceu ? ` 🏔️ ${Math.round(ne.aval)}m` : ''}</span>`;
     }
 };

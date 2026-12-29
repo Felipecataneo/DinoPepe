@@ -7,24 +7,29 @@
    ========================================================================= */
 const VULC_VIDAS = 3, LAVA_BASE = -30, CHEFE_HP = 4;
 
+/* Modo Difícil: peças sorteadas e mais juntas; o Magmassauro avisa menos, cospe mais rápido e embaralha.
+   [começo, desconto por pedrada] em quadros */
+const VULC_DIF = { aperto: 0.73, pausa: [18, 2], aviso: [31, 2], bola: 7.6, ordem: [['baixo', 'alto', 'duplo'], ['racha', 'baixo', 'alto', 'duplo'], ['duplo', 'alto', 'racha', 'baixo'], ['alto', 'duplo', 'racha', 'baixo', 'alto']] };
+
 /* ---------------- montagem do percurso ---------------- */
 function vulcMontar(k) {
     const v = mu, { seg, chao, vao, ent, moeda, linha, arco } = k;
     const ponte = q => seg(q, 0, 'ponte'), pedra = (q, h) => seg(q, h, 'pedra');
+    const dif = v.dificil, e = q => dif ? Math.round(q * VULC_DIF.aperto) : q;       // e(): a folga entre um perigo e outro
 
     /* peças: cada uma começa e termina em chão firme */
     const P = {
-        rocha(n = 1) { for (let i = 0; i < n; i++) { ent('rocha', 45 + i * 62); arco(33 + i * 62, 26, 62); } chao(62 + n * 62); },
-        buraco(q = 16) { chao(34); arco(-5, q + 10, 58); vao(q); chao(40); },
-        ponte(n) { chao(30); vao(6); for (let i = 0; i < n; i++) { linha(6, 40, 3); ponte(36); if (i < n - 1) vao(9); } vao(7); chao(42); },
-        degraus() { chao(30); vao(9); pedra(24, 34); vao(13); moeda(12, 118); pedra(24, 74); vao(13); moeda(12, 160); pedra(24, 112); vao(16); chao(48); },
-        geiser(n = 1) { for (let i = 0; i < n; i++) { ent('geiser', 50 + i * 66); moeda(50 + i * 66, 128); } chao(66 + n * 66); },
-        ptero() { ent('ptero', 58); linha(48, 14, 4); chao(98); },
-        bomba(n = 2) { for (let i = 0; i < n; i++) ent('bomba', 70 + i * 60); chao(82 + n * 60); },
+        rocha(n = 1) { for (let i = 0; i < n; i++) { ent('rocha', e(45) + i * e(62)); arco(e(45) - 12 + i * e(62), 26, 62); } chao(e(62) + n * e(62)); },
+        buraco(q = 16) { chao(e(34)); arco(-5, q + 10, 58); vao(q); chao(e(40)); },
+        ponte(n) { chao(e(30)); vao(6); for (let i = 0; i < n; i++) { linha(6, 40, 3); ponte(36); if (i < n - 1) vao(9); } vao(7); chao(e(42)); },
+        degraus() { chao(e(30)); vao(9); pedra(24, 34); vao(13); moeda(12, 118); pedra(24, 74); vao(13); moeda(12, 160); pedra(24, 112); vao(16); chao(e(48)); },
+        geiser(n = 1) { for (let i = 0; i < n; i++) { ent('geiser', e(50) + i * e(66)); moeda(e(50) + i * e(66), 128); } chao(e(66) + n * e(66)); },
+        ptero() { ent('ptero', e(58)); linha(e(58) - 10, 14, 4); chao(e(98)); },
+        bomba(n = 2) { for (let i = 0; i < n; i++) ent('bomba', e(70) + i * e(60)); chao(e(82) + n * e(60)); },
         mare(alt) {
             const x0 = k.c, S = k.S;
             v.mares.push({ a: x0 + 58 * S, b: x0 + 78 * S, c: x0 + 208 * S, d: x0 + 232 * S, aviso: x0 + 4 * S });
-            [[46, 46], [105, 46], [164, 46]].forEach(([q, l], i) => {
+            (dif ? [[46, 40], [104, 38], [160, 50]] : [[46, 46], [105, 46], [164, 46]]).forEach(([q, l], i) => {
                 const h = 56 + (alt ? (i % 2) * 34 : 0);
                 v.segs.push({ a: x0 + q * S, b: x0 + (q + l) * S, h, tipo: 'pedra', y: 0, vy: 0, pisado: -1 });
                 linha(q + 13, h + 40, 4);
@@ -34,6 +39,12 @@ function vulcMontar(k) {
     };
 
     chao(90 + 400 / k.S);
+    if (dif) {
+        const { rocha, geiser, ptero, degraus, bomba, mare } = P, comum = [() => rocha(2), () => rocha(3), () => P.buraco(sorteiaEntre(14, 26)), () => ptero(), () => P.ponte(sorteiaEntre(2, 4)), () => degraus(), () => geiser(2), () => bomba(3)];
+        sorteiaPecas(comum, 13); chao(40); k.trecho(1);
+        chao(50); for (let i = 0; i < 3; i++) { mare(true); sorteiaPecas(comum, 3); } chao(50); k.trecho(2);
+        chao(400); return;
+    }
     P.rocha(); P.buraco(12); P.buraco(17); P.ptero(); P.ponte(2); P.rocha(2); P.degraus();
     P.geiser(); P.ponte(3); P.bomba(2); P.buraco(24); P.ptero(); P.ponte(4); chao(40);
     k.trecho(1);
@@ -120,7 +131,7 @@ function chefeBoca() { return { x: chefeX() - 50, y: groundY - 128 + mu.chefe.bo
 function chefeMuda(c, est) { c.est = est; c.t = 0; }
 
 function vulcChefeTick(b) {
-    const v = mu, c = v.chefe, raiva = CHEFE_HP - c.hp;
+    const v = mu, c = v.chefe, raiva = CHEFE_HP - c.hp, D = v.dificil ? VULC_DIF : null;
     c.t++;
     if (c.hit > 0) c.hit--;
     const meta = c.est === 'aviso' ? (c.ataque === 'alto' ? -0.5 : 1) : 0;
@@ -131,7 +142,7 @@ function vulcChefeTick(b) {
         if (c.t === 1) { rumbleSound(); shakeMag = 12; }
         if (c.t > 110) { chefeRodada(c); }
     } else if (c.est === 'pausa') {
-        if (c.t > 26 - raiva * 3) {
+        if (c.t > (D ? D.pausa[0] - raiva * D.pausa[1] : 26 - raiva * 3)) {
             if (c.fila.length) {
                 c.ataque = c.fila.shift(); chefeMuda(c, 'aviso');
                 tone({ freq: c.ataque === 'alto' ? 620 : 240, dur: 0.22, type: 'sawtooth', vol: 0.12 });
@@ -146,8 +157,8 @@ function vulcChefeTick(b) {
             }
         }
     } else if (c.est === 'aviso') {
-        if (c.t > 38 - raiva * 3) {
-            const m = chefeBoca(), vel = 6.4 + raiva * 0.35;
+        if (c.t > (D ? D.aviso[0] - raiva * D.aviso[1] : 38 - raiva * 3)) {
+            const m = chefeBoca(), vel = (D ? D.bola : 6.4) + raiva * 0.35;
             const bola = (alto, atraso) => v.tiros.push({ tipo: 'fogo', alto, atraso, x: m.x, y: m.y, vel, t: 0 });
             if (c.ataque === 'racha') { v.racha = mundoRachar(18 + raiva * 2); shakeMag = 10; rumbleSound(); }
             else {
@@ -204,9 +215,9 @@ function vulcChefeTick(b) {
 
 function chefeRodada(c) {
     const ordem = [['baixo', 'alto'], ['racha', 'baixo', 'alto'], ['duplo', 'alto', 'racha'], ['alto', 'duplo', 'racha', 'baixo']];
-    c.fila = ordem[CHEFE_HP - c.hp].slice();
+    c.fila = (mu.dificil ? VULC_DIF.ordem : ordem)[CHEFE_HP - c.hp].slice();
     // repetiu a rodada (perdeu o cristal)? embaralha para não decorar
-    if (c.rodada === c.hp) c.fila.sort(() => Math.random() - 0.5);
+    if (mu.dificil) embaralhar(c.fila); else if (c.rodada === c.hp) c.fila.sort(() => Math.random() - 0.5);
     c.rodada = c.hp;
     chefeMuda(c, 'pausa');
 }
@@ -425,11 +436,14 @@ MUNDOS.vulcao = {
     ],
     estrelas: ['Vencer o Magmassauro', 'Não usar checkpoint', 'Pegar 80% das moedas'],
     recordeKey: 'recorde_vulcao', estrelasKey: 'vulcao_estrelas',
+    dificil: { vel: 1.2, meta: 'Vencer o Magmassauro com 1 coração', chamada: '1 coração, sem checkpoint, sem poderes. O caminho muda e o chefão embaralha os ataques' },
+    // o chefão vale os últimos 32%: 8 por pedra de gelo
+    progresso: () => mu.trecho === 2 ? Math.min(99, 68 + (CHEFE_HP - (mu.chefe ? mu.chefe.hp : CHEFE_HP)) * 8) : clamp(Math.floor(mu.dist / mu.inicio[2] * 68), 0, 67),
+    get largura() { return mu.dificil ? 340 : 0; },              // mais rápido, a câmera abre: o tempo de ver é o mesmo (0 = o padrão)
     montar: vulcMontar,
-    comecar() { mu.vidas = VULC_VIDAS; if (mu.trecho === 2) vulcChamarChefe(); },
+    comecar() { mu.vidas = vidasMax(); if (mu.trecho === 2) vulcChamarChefe(); },
     checkpoint() {
-        mu.vidas = Math.min(VULC_VIDAS, mu.vidas + 1);
-        toast('🚩 Checkpoint!  +1 ❤️');
+        if (!mu.dificil) { mu.vidas = Math.min(VULC_VIDAS, mu.vidas + 1); toast('🚩 Checkpoint!  +1 ❤️'); }
         if (mu.trecho === 2) vulcChamarChefe();
     },
     ferir() {
@@ -453,8 +467,7 @@ MUNDOS.vulcao = {
     },
     depois(b) { if (mu.chefe) vulcChefeTick(b); },
     barra(p) {
-        const v = Math.max(0, mu.vidas);
-        return `<span class="active-powerup">${'❤️'.repeat(v)}${'🖤'.repeat(VULC_VIDAS - v)}</span>` +
+        return coracoes() +
             `<span class="active-powerup">${mu.trecho === 2 ? '🦖 chefão' : '🌋 ' + p + '%'}</span>`;
     },
     desenhar: vulcRender

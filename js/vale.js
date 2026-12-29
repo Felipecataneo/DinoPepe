@@ -11,25 +11,37 @@
 const TREX_MAX = 230, TREX_CUSTO = 75, TREX_RECUPERA = 0.11, TREX_HP = 3, AGUA_NIVEL = -22;
 const TREX_COLA = 100;        // distância em que ele fica durante a fuga
 
+/* Modo Difícil: o T-Rex já começa colado, então o primeiro tropeço é o último. Peças sorteadas e mais
+   juntas, e na fuga ele avisa menos e embaralha. [começo, desconto por pedrada] em quadros */
+const VALE_DIF = { aperto: 0.76, pausa: [16, 2], aviso: [35, 2], ordem: [['baixo', 'alto', 'tronco', 'baixo'], ['galho', 'baixo', 'alto', 'tronco', 'alto'], ['alto', 'compy', 'baixo', 'galho', 'baixo', 'alto']] };
+const trexVantagem = () => mu.dificil ? TREX_CUSTO : TREX_MAX;       // no Difícil só cabe uma batida
+
 function valeMontar(k) {
     const { seg, chao, vao, ent, moeda, linha, arco } = k;
     // costas dos gigantes: plataforma que sobe e desce devagar
     const costas = (q, h, i) => seg(q, h, 'costas', { h0: h, osc: i * 2.1, vira: i % 2 });
+    const dif = mu.dificil, e = q => dif ? Math.round(q * VALE_DIF.aperto) : q;       // e(): a folga entre um perigo e outro
     const P = {
-        tronco(n = 1) { for (let i = 0; i < n; i++) { ent('tronco', 45 + i * 62); arco(33 + i * 62, 26, 62); } chao(62 + n * 62); },
-        compys(n) { for (let i = 0; i < n; i++) ent('compy', 50 + i * 56); linha(50 + n * 56 - 28, 40, 3); chao(66 + n * 56); },
-        galho(n = 1) { for (let i = 0; i < n; i++) { ent('galho', 52 + i * 70); linha(43 + i * 70, 12, 4); } chao(74 + n * 70); },
-        trice() { ent('trice', 62); arco(48, 34, 78); chao(118); },
-        ptero() { ent('ptero', 58); linha(48, 14, 4); chao(98); },
-        buraco(q) { chao(34); arco(-5, q + 10, 58); vao(q); chao(42); },
-        ponte(n) { chao(30); vao(5); for (let i = 0; i < n; i++) { linha(8, 40, 3); seg(36, 0, 'ponte'); if (i < n - 1) vao(8); } vao(6); chao(44); },
+        tronco(n = 1) { for (let i = 0; i < n; i++) { ent('tronco', e(45) + i * e(62)); arco(e(45) - 12 + i * e(62), 26, 62); } chao(e(62) + n * e(62)); },
+        compys(n) { for (let i = 0; i < n; i++) ent('compy', e(50) + i * e(56)); linha(e(50) + n * e(56) - 28, 40, 3); chao(e(66) + n * e(56)); },
+        galho(n = 1) { for (let i = 0; i < n; i++) { ent('galho', e(52) + i * e(70)); linha(e(52) - 9 + i * e(70), 12, 4); } chao(e(74) + n * e(70)); },
+        trice() { ent('trice', e(62)); arco(e(62) - 14, 34, 78); chao(e(118)); },
+        ptero() { ent('ptero', e(58)); linha(e(58) - 10, 14, 4); chao(e(98)); },
+        buraco(q) { chao(e(34)); arco(-5, q + 10, 58); vao(q); chao(e(42)); },
+        ponte(n) { chao(e(30)); vao(5); for (let i = 0; i < n; i++) { linha(8, 40, 3); seg(36, 0, 'ponte'); if (i < n - 1) vao(8); } vao(6); chao(e(44)); },
         gigantes(n) {
-            chao(36); vao(9);
-            for (let i = 0; i < n; i++) { linha(8, 78 + (i % 2) * 22, 3); costas(34, 26 + (i % 2) * 22, i); vao(i < n - 1 ? 11 : 13); }
-            chao(48);
+            chao(e(36)); vao(9);
+            for (let i = 0; i < n; i++) { linha(8, 78 + (i % 2) * 22, 3); costas(34, 26 + (i % 2) * 22, i); vao((i < n - 1 ? 11 : 13) + (dif ? sorteiaEntre(0, 4) : 0)); }
+            chao(e(48));
         }
     };
     chao(100 + 400 / k.S);
+    if (dif) {
+        const comum = [() => P.tronco(2), () => P.tronco(3), () => P.compys(3), () => P.galho(2), () => P.trice(), () => P.ptero(), () => P.buraco(sorteiaEntre(14, 25)), () => P.ponte(sorteiaEntre(3, 4))];
+        sorteiaPecas(comum, 13); chao(30); k.trecho(1);
+        chao(50); for (let i = 0; i < 3; i++) { P.gigantes(sorteiaEntre(3, 5)); sorteiaPecas(comum, 3); } chao(50); k.trecho(2);
+        chao(400); return;
+    }
     P.tronco(); P.galho(); P.compys(2); P.buraco(14); P.trice(); P.tronco(2); P.ptero(); P.buraco(21);
     P.compys(3); P.galho(2); P.trice(); P.ponte(3); P.tronco(); chao(30);
     k.trecho(1);
@@ -142,9 +154,9 @@ function valeMuda(t, est) { t.est = est; t.t = 0; }
 
 function valeRodada(t) {
     const ordem = [['baixo', 'alto'], ['tronco', 'baixo', 'galho', 'alto'], ['alto', 'baixo', 'compy', 'baixo', 'alto']];
-    t.fila = ordem[TREX_HP - t.hp].slice();
+    t.fila = (mu.dificil ? VALE_DIF.ordem : ordem)[TREX_HP - t.hp].slice();
     // perdeu o cipó e repetiu a rodada? embaralha para não decorar
-    if (t.rodada === t.hp) t.fila.sort(() => Math.random() - 0.5);
+    if (mu.dificil) embaralhar(t.fila); else if (t.rodada === t.hp) t.fila.sort(() => Math.random() - 0.5);
     t.rodada = t.hp;
     valeMuda(t, 'pausa');
 }
@@ -159,12 +171,12 @@ function rugido(forte) {
 }
 
 function valeTrex(b) {
-    const t = mu.trex, fuga = mu.trecho === 2, raiva = TREX_HP - t.hp;
+    const t = mu.trex, fuga = mu.trecho === 2, raiva = TREX_HP - t.hp, D = mu.dificil ? VALE_DIF : null;
     t.t++;
     if (t.hit > 0) t.hit--;
     if (!fuga) {
         // trechos 1 e 2: só persegue; a vantagem cresce devagar
-        t.meta = Math.min(TREX_MAX, t.meta + TREX_RECUPERA);
+        t.meta = Math.min(trexVantagem(), t.meta + TREX_RECUPERA);
         if (t.t % 540 === 200) rugido(false);
     }
     // em pé quase não há tela atrás do Dino: encurta a distância MOSTRADA (não a
@@ -186,7 +198,7 @@ function valeTrex(b) {
             if (t.t > 100) valeRodada(t);
         } else if (t.est === 'pausa') {
             t.meta = TREX_COLA;
-            if (t.t > 26 - raiva * 3) {
+            if (t.t > (D ? D.pausa[0] - raiva * D.pausa[1] : 26 - raiva * 3)) {
                 if (t.fila.length) {
                     t.ataque = t.fila.shift();
                     if (t.ataque === 'baixo' || t.ataque === 'alto') {
@@ -201,7 +213,7 @@ function valeTrex(b) {
         } else if (t.est === 'aviso') {
             // cabeça rente ao chão = pule; erguida = agache
             t.meta = 62; baixa = t.ataque === 'baixo' ? 1 : -0.7; boca = clamp(t.t / 26, 0, 1);
-            if (t.t > 44 - raiva * 3) { valeMuda(t, 'morde'); dashSound(); }
+            if (t.t > (D ? D.aviso[0] - raiva * D.aviso[1] : 44 - raiva * 3)) { valeMuda(t, 'morde'); dashSound(); }
         } else if (t.est === 'morde') {
             baixa = t.ataque === 'baixo' ? 1 : -0.7;
             bote = Math.sin(clamp(t.t / 24, 0, 1) * Math.PI); boca = t.t < 10 ? 1 : 0;
@@ -443,17 +455,20 @@ MUNDOS.vale = {
     ],
     estrelas: ['Escapar do T-Rex', 'Não usar checkpoint', 'Pegar 80% das moedas'],
     recordeKey: 'recorde_vale', estrelasKey: 'vale_estrelas',
+    dificil: { vel: 1.2, meta: 'Escapar sem nenhum tropeço', chamada: 'Tropeçou, acabou. Sem checkpoint, sem poderes, e o caminho muda a cada partida' },
+    // a fuga vale os últimos 30%: 9 por pedrada
+    progresso: () => mu.trecho === 2 ? Math.min(99, 70 + (TREX_HP - (mu.trex ? mu.trex.hp : TREX_HP)) * 9) : clamp(Math.floor(mu.dist / mu.inicio[2] * 70), 0, 69),
     // a câmera abre um pouco e o Dino vem para a frente: tem que caber alguém atrás dele
-    largura: 380,
+    get largura() { return mu.dificil ? 440 : 380; },            // mais rápido, a câmera abre: o tempo de ver é o mesmo
     casa: () => VW < 480 ? VW * 0.3 : clamp(VW * 0.27, 200, 300),
     montar: valeMontar,
     comecar() {
-        mu.trex = { d: TREX_MAX, meta: TREX_MAX, est: 'chega', t: 0, hp: TREX_HP, fila: [], ensinou: {}, rodada: 0, boca: 0, baixa: 0, bote: 0, hit: 0, y: 0, vy: 0, rot: 0, x: 0, folego: 2 };
+        mu.trex = { d: trexVantagem(), meta: trexVantagem(), est: 'chega', t: 0, hp: TREX_HP, fila: [], ensinou: {}, rodada: 0, boca: 0, baixa: 0, bote: 0, hit: 0, y: 0, vy: 0, rot: 0, x: 0, folego: mu.dificil ? 0 : 2 };
     },
     checkpoint() {
         const t = mu.trex;
-        t.meta = TREX_MAX; t.folego = 2; valeMuda(t, 'chega');
-        toast(mu.trecho === 2 ? '🚩 Checkpoint! Ele vem com tudo' : '🚩 Checkpoint! Vantagem total');
+        t.meta = trexVantagem(); t.folego = mu.dificil ? 0 : 2; valeMuda(t, 'chega');
+        if (!mu.dificil) toast(mu.trecho === 2 ? '🚩 Checkpoint! Ele vem com tudo' : '🚩 Checkpoint! Vantagem total');
     },
     /* Na perseguição a batida custa distância. Na fuga ele já está colado, então
        o que conta é quantas batidas ainda dá para aguentar. */

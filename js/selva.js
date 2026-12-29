@@ -44,11 +44,21 @@ const SELVA_CACADAS = [
 const DIF_FILAS = ['ttt', 'ttt', 'ggg', 'ggg', 'opp', 'pop', 'ppo', 'opp', 'pop', 'ppo', 'ptp', 'ptt', 'ttp', 'tpt'];
 const DIF_CACADAS = [[1, 1, 2, 'baixo', 2, 1], [2, 'baixo', 1, 2, 'baixo', 2, 2]], DIF_PASSO = 15.5;
 const vidasMax = () => mu.dificil ? 1 : SELVA_VIDAS;
+let difAntes = '';
+// n filas ao acaso, nunca duas iguais seguidas
+const difFilas = n => Array.from({ length: n }, () => { let f; do f = sorteia(DIF_FILAS); while (f === difAntes); return difAntes = f; });
 function difRota() {
-    let antes = '';
-    const filas = n => Array.from({ length: n }, () => { let f; do f = DIF_FILAS[Math.floor(Math.random() * DIF_FILAS.length)]; while (f === antes); return antes = f; });
-    return [filas(8), ['!0', ...filas(13), '!1', ...filas(14)], [...filas(5), '!E', ...filas(6), '!E', ...filas(6), '!E']];
+    difAntes = '';
+    return [difFilas(8), ['!0', ...difFilas(13), '!1', ...difFilas(14)], [...difFilas(5), '!E', ...difFilas(6), '!E', ...difFilas(6), '!E']];
 }
+/* Trecho novo nas fases 3D: no Normal é checkpoint e devolve um coração; no Difícil só muda o nome */
+function trecho3D() {
+    mu.trecho++; baseGameSpeed = mundoVel();
+    showPhaseText((mu.dificil ? '👑 ' : '🚩 ') + mundo.trechos[mu.trecho].nome);
+    if (mu.dificil) return;
+    mu.ck = mu.trecho; mu.vidas = Math.min(SELVA_VIDAS, mu.vidas + 1); toast('🚩 Checkpoint!  +1 ❤️');
+}
+function coracoes(max = vidasMax()) { const v = Math.max(0, mu.vidas); return `<span class="active-powerup">${'❤️'.repeat(v)}${'🖤'.repeat(max - v)}</span>`; }
 function difAlvo(a) {
     if (a === 'baixo') return a;
     const outras = [-1, 0, 1].filter(l => l !== sel.faixa);
@@ -229,10 +239,7 @@ function selvaTick() {
 
     // trecho = checkpoint
     if (mu.trecho < 2 && mu.dist >= mu.inicio[mu.trecho + 1]) {
-        mu.trecho++;
-        baseGameSpeed = gameSpeed = mundoVel();
-        showPhaseText((mu.dificil ? '👑 ' : '🚩 ') + mundo.trechos[mu.trecho].nome);
-        if (!mu.dificil) { mu.ck = mu.trecho; mu.vidas = Math.min(SELVA_VIDAS, mu.vidas + 1); toast('🚩 Checkpoint!  +1 ❤️'); }
+        trecho3D(); gameSpeed = baseGameSpeed;
         if (mu.trecho === 2) rioComecar();
     }
     if (sel.eventos.length && mu.dist >= sel.eventos[0].d) { const n = sel.eventos.shift().n; if (n === 'E') rioEmboscada(); else selvaCacada(n); }
@@ -411,7 +418,6 @@ MUNDOS.selva = {
     progresso: () => mu.trecho === 2 ? 70 + sel.esp.golpes * 10 : clamp(Math.floor((mu.dist - sel.esticou) / (mu.inicio[2] - sel.esticou) * 70), 0, 69),
     barra() {
         const p = Math.floor((mu.dist - sel.esticou) / (mu.inicio[2] - sel.esticou) * 100), caca = sel.camAlvo;
-        const v = Math.max(0, mu.vidas);
-        return `<span class="active-powerup">${'❤️'.repeat(v)}${'🖤'.repeat(vidasMax() - v)}</span><span class="active-powerup">${mu.trecho === 2 ? '🌳 ' + '●'.repeat(sel.esp.golpes) + '○'.repeat(ESP_GOLPES - sel.esp.golpes) : caca && sel.fila ? '🦖 ' + (sel.total - sel.fila.length) + '/' + sel.total : '🌿 ' + Math.max(0, p) + '%'}</span>`;
+        return `${coracoes()}<span class="active-powerup">${mu.trecho === 2 ? '🌳 ' + '●'.repeat(sel.esp.golpes) + '○'.repeat(ESP_GOLPES - sel.esp.golpes) : caca && sel.fila ? '🦖 ' + (sel.total - sel.fila.length) + '/' + sel.total : '🌿 ' + Math.max(0, p) + '%'}</span>`;
     }
 };

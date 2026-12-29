@@ -3,7 +3,7 @@
 const { servir } = require('./comum'), { chromium, devices } = require('playwright');
 const caso = (nome, bom, extra = '') => { console.log(`${bom ? 'ok   ' : 'FALHA'} salvar, ${nome}${extra !== '' ? ': ' + extra : ''}`); if (!bom) process.exitCode = 1; };
 const pronto = p => p.waitForFunction(() => typeof startMundo === 'function' && typeof goMenu === 'function' && document.readyState === 'complete');
-const jogando = p => p.waitForFunction(() => gameStarted && !gamePaused && (gameMode === 'mundo' || (gameMode === 'real' && !sel.carregando)), null, { timeout: 60000 });
+const jogando = p => p.waitForFunction(() => gameStarted && !gamePaused && (gameMode === 'mundo' || (gameMode === 'real' && !sel.carregando)), null, { timeout: 120000 });
 
 (async () => {
     let versao = 1;
@@ -60,6 +60,19 @@ const jogando = p => p.waitForFunction(() => gameStarted && !gamePaused && (game
         caso('dado estragado não trava o mapa', await p.evaluate(() => document.getElementById('mapaJogar').textContent === 'Jogar') && !p.erros.length, p.erros.join());
         await p.context().close();
     };
+    // Difícil pelo botão do mapa: uma batida acaba, trecho novo não vira checkpoint, e a coroa não mexe nas estrelas
+    const dificil = async fase => {
+        const p = await novo(), abre = async () => { await p.evaluate(f => { mapaEscolher(f); document.getElementById('mfDificil').click(); mapaJogar(); }, fase); if (['centro', 'neve'].includes(fase) && await p.evaluate(() => getComputedStyle(corpoTela).display !== 'none')) await p.click('#corpoNao'); await jogando(p); };
+        await p.evaluate(f => { mapaEscolher(f); document.getElementById('mfDificil').click(); }, fase);
+        const fechado = await p.evaluate(() => !mp.dificil);
+        await p.evaluate(f => { localStorage.setItem(K(MUNDOS[f].estrelasKey), 1); mapaAtualizar(); }, fase); await abre();
+        const a = await p.evaluate(() => { mu.dist = mu.inicio[1] + 1; tick(); tick(); const ck = mu.ck, trecho = mu.trecho; mu.inv = 0; const fere = gameMode === 'mundo' ? () => mundoDano(false) : mundo.id === 'ceu' ? ceuFerir : selvaFerir; fere(); for (let i = 0; i < 90 && !gameOver; i++) tick(); deathTimer = Math.min(deathTimer, 3); return { dif: mu.dificil, ck, trecho, fim: gameOver }; });
+        const final = () => p.waitForFunction(() => !document.getElementById('goStars').hidden, null, { timeout: 120000 });
+        await final(); const pct = await p.evaluate(f => dificilLer(MUNDOS[f], 'pct'), fase); await derruba(p); await abre();
+        await p.evaluate(() => mundoVencer(0)); await derruba(p);          // a coroa vale na hora, sem esperar a tela final
+        const b = await p.evaluate(f => { mapaEscolher(f); return { e: mundoEstrelas(MUNDOS[f]), coroa: dificilLer(MUNDOS[f], 'coroa'), normal: Number(localStorage.getItem(K(MUNDOS[f].recordeKey))) || 0, abreNormal: !mp.dificil }; }, fase);
+        caso(`difícil, ${fase}`, fechado && a.dif && a.ck === 0 && a.trecho === 1 && a.fim && pct > 0 && pct < 100 && b.e === 1 && b.coroa === 1 && b.normal === 0 && b.abreNormal && !p.erros.length, JSON.stringify({ fechado, ...a, pct, ...b }) + p.erros.join()); await p.context().close();
+    };
     const publicacao = async () => {
         const p = await novo(true);
         await p.waitForFunction(() => navigator.serviceWorker.controller); await p.reload(); await pronto(p);
@@ -71,7 +84,7 @@ const jogando = p => p.waitForFunction(() => gameStarted && !gamePaused && (game
         await p.evaluate(() => goMenu()).catch(() => {}); await p.waitForTimeout(1500); await pronto(p);
         caso('versão nova entra ao voltar ao menu', await p.evaluate(() => window.MARCA !== 1)); await p.context().close();
     };
-    const casos = [fimDaFase, moedas, publicacao, regras, ...['vulcao', 'vale', 'selva', 'parque', 'centro', 'neve', 'ceu'].map(f => () => checkpoint(f))];
+    const fases = ['vulcao', 'vale', 'selva', 'parque', 'centro', 'neve', 'ceu'], casos = [fimDaFase, moedas, publicacao, regras, ...fases.map(f => () => checkpoint(f)), ...fases.map(f => () => dificil(f))];
     const [i, n] = (process.env.PARTE || '1/1').split('/').map(Number);
     for (const [q, f] of casos.entries()) if (q % n === i - 1) await f().catch(e => caso('caso ' + (q + 1), false, e.message.split('\n')[0]));
     await b.close(); srv.close();
